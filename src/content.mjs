@@ -58,7 +58,7 @@ export const site = {
     turnstileSiteKey: "0x4AAAAAAGixn-SWDcDgwPXA",
   },
 
-  // Leave IDs empty until the accounts exist. Nothing loads while they are empty.
+  // The production GA4 property is configured below. Set an Ads ID to enable Google Ads tracking.
   analytics: {
     ga4Id: "G-XVGEXDVGLX",
     googleSiteVerification: "", // Search Console HTML-tag method (DNS verification needs nothing here)
