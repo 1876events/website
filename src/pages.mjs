@@ -17,6 +17,8 @@
 // It is added to the sitemap and footer automatically.
 // ---------------------------------------------------------------------------
 
+import { PRICE_FAQ } from "./content.mjs";
+
 export const landingPages = [
   {
     path: "/meeting-room-rental-ottawa/",
@@ -38,7 +40,7 @@ export const landingPages = [
       {
         h2: "Hourly, half-day and full-day rentals",
         body: [
-          "Book only the time you need. Champlain Room rentals start at $50 per hour with a two-hour minimum. Prices are in CAD, before applicable taxes.",
+          "Book only the time you need. Champlain Room rentals start at $50 per hour with a two-hour minimum, and half-day and full-day rates are available for the Champlain and Fitzroy Rooms. Prices are in CAD, plus 13% HST.",
         ],
         list: [
           "Hourly meeting room rental, two-hour minimum in the Champlain Room",
@@ -59,7 +61,7 @@ export const landingPages = [
     faqs: [
       {
         q: "How much does it cost to rent a meeting room?",
-        a: "Champlain Room rentals start at $50 per hour with a two-hour minimum. Contact us for pricing and availability for other spaces.",
+        a: PRICE_FAQ,
       },
       {
         q: "Can I book a meeting room for half a day or a full day?",
@@ -292,7 +294,7 @@ export const landingPages = [
       { q: "Is parking available?", a: "Yes, free on-site parking is available for venue guests." },
       {
         q: "How much does it cost to rent a meeting room?",
-        a: "Champlain Room rentals start at $50 per hour with a two-hour minimum. Contact us for pricing and availability for other spaces.",
+        a: PRICE_FAQ,
       },
     ],
     related: ["/corporate-training-space-ottawa/", "/meeting-room-rental-ottawa/"],

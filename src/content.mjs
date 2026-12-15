@@ -74,8 +74,13 @@ export const site = {
     unit: "/hour",
     appliesTo: "Champlain Room, two-hour minimum",
     options: "Half-day, full-day and recurring booking options are available for applicable spaces.",
-    fine: "Prices are in CAD, before applicable taxes. AV equipment is available for an additional charge.",
+    fine: "Prices are in CAD, plus 13% HST. AV equipment is available for an additional charge.",
   },
+
+  // Payment methods confirmed by management (as of December 14, 2026). Card
+  // payments are not confirmed yet: don't list them until management does.
+  // Shown on the Rates & Booking page, in the FAQ and in structured data.
+  paymentMethods: ["Interac e-Transfer", "EFT"],
 
   seo: {
     title: "Meeting & Event Space in Ottawa West | 1876",
@@ -104,6 +109,9 @@ export const images = {
 //   capacities  confirmed limits per setup, e.g. [{ setup: "Theatre", guests: 60 }].
 //               Leave empty until confirmed; the table appears once it has rows.
 //   gallery     extra photos for the room page, same shape as `image`.
+//   pricing     one-line rate summary for the room page (links to Rates & Booking)
+//   rates       approved rates in CAD before HST: { label, detail, amount, unit? }.
+//               Listed in full only on the Rates & Booking page.
 export const rooms = [
   {
     id: "champlain",
@@ -126,7 +134,13 @@ export const rooms = [
     uses: ["Small meetings", "Interviews", "Client meetings", "Private sessions", "Small team gatherings"],
     layouts: ["Boardroom"],
     equipment: ["Wall-mounted display", "Complimentary Wi-Fi", "Additional AV equipment for an additional charge"],
-    pricing: "From $50/hour, with a two-hour minimum. Prices are in CAD, before applicable taxes.",
+    pricing: "From $50/hour, with a two-hour minimum",
+    rates: [
+      { label: "Hourly", detail: "Two-hour minimum", amount: 50, unit: "/hour" },
+      { label: "Half day", detail: "Up to 4 hours", amount: 175 },
+      { label: "Full day", detail: "Up to 8 hours", amount: 400 },
+    ],
+    ratesNote: "",
     note: "",
     capacities: [],
     image: { file: "champlain-meeting-room", alt: "Champlain Room with a boardroom table and a wall-mounted display" },
@@ -152,7 +166,12 @@ export const rooms = [
     uses: ["Corporate training", "Workshops", "Seminars", "Presentations", "Team meetings"],
     layouts: ["Theatre-style", "Classroom-style", "Workshop tables"],
     equipment: ["Lectern", "Complimentary Wi-Fi", "Projector, screen and microphones for an additional charge"],
-    pricing: "",
+    pricing: "Half day $350, full day $700",
+    rates: [
+      { label: "Half day", detail: "Up to 4 hours", amount: 350 },
+      { label: "Full day", detail: "Up to 8 hours", amount: 700 },
+    ],
+    ratesNote: "",
     note: "",
     capacities: [],
     image: { file: "fitzroy-training-room", alt: "Fitzroy Room set theatre-style with rows of chairs facing a lectern" },
@@ -181,13 +200,24 @@ export const rooms = [
     uses: ["Conferences", "Seminars", "Larger meetings", "Presentations", "Celebrations", "Private events"],
     layouts: ["Banquet rounds", "Rectangular tables", "Theatre-style", "Full room or one of three sections"],
     equipment: ["Projection screens", "Lectern", "Complimentary Wi-Fi", "Additional AV equipment for an additional charge"],
-    pricing: "",
+    pricing: "Full day from $600 for one section",
+    rates: [
+      { label: "One section", detail: "Full day", amount: 600 },
+      { label: "Two sections", detail: "Full day", amount: 800 },
+      { label: "Full ballroom", detail: "Full day", amount: 1050 },
+    ],
+    ratesNote:
+      "Standard rates are based on full-day rental. Contact our team to discuss your event requirements and potential special arrangements.",
     note: "Divides into three sections.",
     capacities: [],
     image: { file: "carlton-ballroom-ottawa", alt: "Carlton Ballroom set with round tables, two projection screens and a lectern" },
     gallery: [],
   },
 ];
+
+// Shared answer to "How much does it cost…?" (homepage and landing-page FAQs).
+export const PRICE_FAQ =
+  "Champlain Room rentals start at $50 per hour with a two-hour minimum. Half-day and full-day rates are available for the Champlain and Fitzroy Rooms, and Carlton Ballroom standard rates are based on full-day rental. All rates are in CAD, plus 13% HST.";
 
 export const totalSqft = rooms.reduce((sum, r) => sum + r.sqft, 0); // 3,189
 
@@ -223,6 +253,91 @@ export const corporate = {
   ],
 };
 
+// Rates & Booking page (/rates-and-booking/). Client-facing terms approved by
+// management. Only publish approved terms: no cancellation or refund policy,
+// no guaranteed discount percentages other than the referral program.
+export const ratesIntro = {
+  title: "Flexible Spaces. Flexible Pricing.",
+  lead: "Whether you’re planning a one-time celebration, a corporate seminar or regular training sessions, we’ll help you find the right space and pricing arrangement for your needs.",
+  preferred: "Preferred rates may be available for recurring events, multi-day bookings and selected dates.",
+  taxes: "All standard rates are in CAD, plus 13% HST.",
+};
+
+// Management reference rates for AV equipment. NOT yet confirmed for public
+// listing: while `confirmed` is false the page lists the equipment without
+// prices. Set it to true only once management confirms the rates and what
+// each item includes.
+export const equipmentRates = {
+  confirmed: false,
+  title: "Audiovisual Equipment & Accessories",
+  lead: "Enhance your event with our on-site audiovisual equipment. Tell us what you need, and we’ll help you put together a suitable equipment package. Preferred package pricing may be available.",
+  items: [
+    { name: "LCD Projector with Extension Cord & Power Bar", amount: 150 },
+    { name: "TV", amount: 95 },
+    { name: "Wireless or Lapel Microphone", amount: 80 },
+    { name: "Complete Sound System", amount: 140 },
+    { name: "Flip Chart or Whiteboard", amount: 60 },
+    { name: "Podium", amount: 50 },
+  ],
+};
+
+// Special arrangements: no percentages; all subject to availability and approval.
+export const savings = {
+  title: "More Ways to Save",
+  items: [
+    { title: "Recurring Bookings", text: "Preferred rates for weekly, biweekly and monthly meetings, training sessions and events." },
+    { title: "Multi-Day Events", text: "Customized pricing for conferences, seminars and extended programs." },
+    { title: "Selected Dates & Last-Minute Bookings", text: "Contact our team to explore special rates based on availability." },
+    { title: "Room & Equipment Packages", text: "Personalized packages tailored to your event requirements and budget." },
+  ],
+  closing: "Every event is different. Share your plans with us, and we’ll work with you to find the most suitable arrangement.",
+  fine: "All special offers are subject to availability and approval.",
+  cta: "Request a Personalized Quote",
+};
+
+// Included with every booking (confirmed amenities and the catering policy).
+export const value = {
+  title: "More Value for Your Event",
+  lead: "Complimentary essentials and no mandatory catering packages, so you stay in control of your event and your budget.",
+  items: [
+    { icon: "parking", text: "Complimentary on-site parking" },
+    { icon: "wifi", text: "Complimentary Wi-Fi" },
+    { icon: "door", text: "Dedicated event entrance" },
+    { icon: "layout", text: "Flexible room configurations" },
+    { icon: "dish", text: "Freedom to choose your own external caterer" },
+    { icon: "check", text: "No mandatory catering packages" },
+  ],
+};
+
+export const booking = {
+  taxes: "All rates are in CAD, plus 13% HST.",
+  terms: [
+    "A 25% deposit is required to secure your booking.",
+    "The final balance is due no later than 72 hours before your scheduled event.",
+    "Bookings longer than 8 hours require a custom quote and are subject to availability.",
+  ],
+  equipment: "AV equipment is available for an additional charge.",
+  food: "You may bring your own food and non-alcoholic refreshments, or use a licensed external caterer.",
+  alcohol:
+    "Alcohol service must comply with applicable Alcohol and Gaming Commission of Ontario (AGCO) requirements, including a Special Occasion Permit and Smart Serve-certified service where required.",
+};
+
+// Client referral program (public terms only).
+export const referral = {
+  title: "Referral program",
+  headline: "Refer. Celebrate. Save 10%.",
+  intro: "Enjoyed hosting your event at 1876? Recommend our venue to another business, organization or friend and receive 10% off the base room rental on your next booking.",
+  cta: "Ask About Our Referral Program",
+  lead: "Know someone planning a meeting or event? Past and current clients who refer a new client receive 10% off the base room rental on their next booking.",
+  amount: "10%",
+  label: "off the base room rental on your next booking",
+  fine: "Available to past and current clients once the referred new client’s event has been confirmed, paid in full and completed.",
+};
+
+// "How did you hear about us?" on the inquiry form. Values stay in English:
+// they are what the form submits and what the server accepts.
+export const inquirySources = ["Google", "Facebook", "LinkedIn", "Referral", "Walk-in / Drive-by", "Other"];
+
 export const eventTypes = [
   "Corporate meeting",
   "Training session",
@@ -236,8 +351,8 @@ export const eventTypes = [
   "Other",
 ];
 
-// Homepage FAQ. Only confirmed answers; don't add catering, alcohol or
-// accessibility answers until management confirms them.
+// Homepage FAQ. Only confirmed answers; don't add accessibility, cancellation
+// or refund answers until management confirms them.
 export const faqs = [
   {
     q: "Where is 1876 Banquets & Conference Centre located?",
@@ -264,7 +379,31 @@ export const faqs = [
   },
   {
     q: "How much does it cost to rent a meeting room?",
-    a: "Champlain Room rentals start at $50 per hour with a two-hour minimum. Contact us for pricing and availability for other spaces.",
+    a: PRICE_FAQ,
+  },
+  {
+    q: "How do I secure a booking?",
+    a: "A 25% deposit is required to secure your booking. The final balance is due no later than 72 hours before your scheduled event.",
+  },
+  {
+    q: "Can I book a room for more than 8 hours?",
+    a: "Bookings longer than 8 hours require a custom quote and are subject to availability.",
+  },
+  {
+    q: "How can I pay?",
+    a: "We currently accept Interac e-Transfer and EFT (electronic funds transfer).",
+  },
+  {
+    q: "Can we bring our own food or caterer?",
+    a: "Yes. You may bring your own food and non-alcoholic refreshments, or use a licensed external caterer.",
+  },
+  {
+    q: "Can alcohol be served at my event?",
+    a: "Alcohol service must comply with applicable Alcohol and Gaming Commission of Ontario (AGCO) requirements, including a Special Occasion Permit and Smart Serve-certified service where required.",
+  },
+  {
+    q: "Do you have a referral program?",
+    a: "Yes. Past and current clients who refer a new client receive 10% off the base room rental on their next booking, once the referred client’s event is confirmed, paid in full and completed.",
   },
 ];
 

@@ -18,6 +18,7 @@ export const fr = {
     "/conference-venue-ottawa/": "/fr/salle-de-conference-ottawa/",
     "/event-space-nepean/": "/fr/salle-evenementielle-nepean/",
     "/recurring-meeting-space-ottawa/": "/fr/salle-de-reunion-recurrente-ottawa/",
+    "/rates-and-booking/": "/fr/tarifs-et-reservation/",
     "/inquiry-received/": "/fr/demande-recue/",
   },
 
@@ -32,6 +33,7 @@ export const fr = {
     "{name}, home": "{name}, accueil",
     "Open menu": "Ouvrir le menu",
     "Close menu": "Fermer le menu",
+    "Close": "Fermer",
     Main: "Principal",
     Breadcrumb: "Fil d’Ariane",
     Home: "Accueil",
@@ -137,8 +139,9 @@ export const fr = {
     Lectern: "Lutrin",
     "Projector, screen and microphones for an additional charge": "Projecteur, écran et microphones moyennant des frais",
     "Projection screens": "Écrans de projection",
-    "From $50/hour, with a two-hour minimum. Prices are in CAD, before applicable taxes.":
-      "À partir de 50 $/heure, minimum de deux heures. Prix en dollars canadiens, taxes applicables en sus.",
+    "From $50/hour, with a two-hour minimum": "À partir de 50 $/heure, minimum de deux heures",
+    "Half day $350, full day $700": "Demi-journée 350 $, journée complète 700 $",
+    "Full day from $600 for one section": "Journée complète à partir de 600 $ pour une section",
     "Champlain Room: Small Meeting Room in Ottawa West | 1876": "Salle Champlain : petite salle de réunion à Ottawa Ouest | 1876",
     "A private 267 sq. ft. boardroom-style meeting room at 1876 Robertson Road, Ottawa West. From $50/hour, two-hour minimum. Free parking and Wi-Fi.":
       "Salle de réunion privée de 267 pi², style conseil d’administration, au 1876, chemin Robertson, Ottawa Ouest. À partir de 50 $/heure, minimum deux heures.",
@@ -163,8 +166,9 @@ export const fr = {
     "Champlain Room, two-hour minimum": "Salle Champlain, minimum de deux heures",
     "Half-day, full-day and recurring booking options are available for applicable spaces.":
       "Des forfaits demi-journée, journée complète et réservation récurrente sont offerts pour les salles admissibles.",
-    "Prices are in CAD, before applicable taxes. AV equipment is available for an additional charge.":
-      "Prix en dollars canadiens, taxes applicables en sus. Équipement audiovisuel offert moyennant des frais.",
+    "Prices are in CAD, plus 13% HST. AV equipment is available for an additional charge.":
+      "Prix en dollars canadiens, TVH de 13 % en sus. Équipement audiovisuel offert moyennant des frais.",
+    "See all room rates and booking terms": "Voir tous les tarifs et les conditions de réservation",
 
     // Amenities
     "Easy arrival for guests and attendees.": "Arrivée facile pour les invités et les participants.",
@@ -236,8 +240,26 @@ export const fr = {
     "Our spaces support flexible configurations depending on your event requirements and room availability.":
       "Nos salles se prêtent à différents aménagements selon les besoins de votre événement et la disponibilité des salles.",
     "How much does it cost to rent a meeting room?": "Combien coûte la location d’une salle de réunion ?",
-    "Champlain Room rentals start at $50 per hour with a two-hour minimum. Contact us for pricing and availability for other spaces.":
-      "La location de la salle Champlain commence à 50 $ l’heure, avec un minimum de deux heures. Communiquez avec nous pour les tarifs et les disponibilités des autres salles.",
+    "Champlain Room rentals start at $50 per hour with a two-hour minimum. Half-day and full-day rates are available for the Champlain and Fitzroy Rooms, and Carlton Ballroom standard rates are based on full-day rental. All rates are in CAD, plus 13% HST.":
+      "La location de la salle Champlain commence à 50 $ l’heure, avec un minimum de deux heures. Des tarifs à la demi-journée et à la journée sont offerts pour les salles Champlain et Fitzroy, et les tarifs standards de la salle de bal Carlton sont établis à la journée complète. Tous les tarifs sont en dollars canadiens, TVH de 13 % en sus.",
+    "How do I secure a booking?": "Comment confirmer une réservation ?",
+    "A 25% deposit is required to secure your booking. The final balance is due no later than 72 hours before your scheduled event.":
+      "Un dépôt de 25 % est requis pour confirmer votre réservation. Le solde doit être réglé au plus tard 72 heures avant votre événement.",
+    "Can I book a room for more than 8 hours?": "Puis-je réserver une salle pour plus de 8 heures ?",
+    "Bookings longer than 8 hours require a custom quote and are subject to availability.":
+      "Les réservations de plus de 8 heures font l’objet d’une soumission personnalisée et sont offertes selon les disponibilités.",
+    "How can I pay?": "Quels modes de paiement acceptez-vous ?",
+    "We currently accept Interac e-Transfer and EFT (electronic funds transfer).":
+      "Nous acceptons actuellement le virement Interac et le transfert électronique de fonds (TEF).",
+    "Can we bring our own food or caterer?": "Pouvons-nous apporter notre propre nourriture ou faire appel à notre traiteur ?",
+    "Yes. You may bring your own food and non-alcoholic refreshments, or use a licensed external caterer.":
+      "Oui. Vous pouvez apporter votre propre nourriture et vos boissons non alcoolisées, ou faire appel à un traiteur externe titulaire d’un permis.",
+    "Can alcohol be served at my event?": "Peut-on servir de l’alcool lors de mon événement ?",
+    "Alcohol service must comply with applicable Alcohol and Gaming Commission of Ontario (AGCO) requirements, including a Special Occasion Permit and Smart Serve-certified service where required.":
+      "Le service d’alcool doit respecter les exigences applicables de la Commission des alcools et des jeux de l’Ontario (CAJO), notamment un permis de circonstance et un service assuré par du personnel certifié Smart Serve, lorsque requis.",
+    "Do you have a referral program?": "Avez-vous un programme de recommandation ?",
+    "Yes. Past and current clients who refer a new client receive 10% off the base room rental on their next booking, once the referred client’s event is confirmed, paid in full and completed.":
+      "Oui. Les clients actuels et anciens qui nous recommandent un nouveau client obtiennent 10 % de rabais sur la location de base de la salle lors de leur prochaine réservation, une fois l’événement du client recommandé confirmé, payé en totalité et terminé.",
 
     // Inquiry form
     "Tell us about your event": "Parlez-nous de votre événement",
@@ -280,6 +302,14 @@ export const fr = {
     "Thank you for your inquiry. We’ve received your request and will be in touch shortly.":
       "Merci pour votre demande. Nous l’avons bien reçue et communiquerons avec vous sous peu.",
     "Need to add something? Email": "Un détail à ajouter ? Écrivez à",
+    "How did you hear about us?": "Comment avez-vous entendu parler de nous ?",
+    "Select one": "Choisir une option",
+    Google: "Google",
+    Facebook: "Facebook",
+    LinkedIn: "LinkedIn",
+    Referral: "Recommandation",
+    "Walk-in / Drive-by": "Passage devant l’établissement",
+    "Name of person who referred you": "Nom de la personne qui vous a recommandé",
 
     // Room pages
     Size: "Superficie",
@@ -326,8 +356,8 @@ export const fr = {
       "Choisissez une salle selon la taille et le format de votre groupe. La salle Champlain, aménagée en salle de conférence, convient aux entrevues, aux rencontres avec des clients et aux petites séances de travail. La salle Fitzroy accueille les réunions d’équipe plus importantes et les présentations, et une section de la salle de bal Carlton permet de réunir tout un service.",
     "Every room is set up before you arrive, so the meeting can start on time.": "Chaque salle est prête avant votre arrivée pour que la réunion commence à l’heure.",
     "Hourly, half-day and full-day rentals": "Location à l’heure, à la demi-journée ou à la journée",
-    "Book only the time you need. Champlain Room rentals start at $50 per hour with a two-hour minimum. Prices are in CAD, before applicable taxes.":
-      "Ne réservez que le temps nécessaire. La location de la salle Champlain commence à 50 $ l’heure, avec un minimum de deux heures. Prix en dollars canadiens, taxes applicables en sus.",
+    "Book only the time you need. Champlain Room rentals start at $50 per hour with a two-hour minimum, and half-day and full-day rates are available for the Champlain and Fitzroy Rooms. Prices are in CAD, plus 13% HST.":
+      "Ne réservez que le temps nécessaire. La location de la salle Champlain commence à 50 $ l’heure, avec un minimum de deux heures, et des tarifs à la demi-journée et à la journée sont offerts pour les salles Champlain et Fitzroy. Prix en dollars canadiens, TVH de 13 % en sus.",
     "Hourly meeting room rental, two-hour minimum in the Champlain Room": "Location de salle de réunion à l’heure, minimum de deux heures pour la salle Champlain",
     "Half-day and full-day bookings for applicable spaces": "Réservations à la demi-journée ou à la journée pour les salles admissibles",
     "Recurring bookings for regular team meetings": "Réservations récurrentes pour les réunions d’équipe régulières",
@@ -435,6 +465,115 @@ export const fr = {
     "Are there special rates for regular clients?": "Y a-t-il des tarifs particuliers pour les clients réguliers ?",
     "Preferred arrangements may be available for recurring and multi-day bookings. Contact us with your schedule and we'll prepare a quote.":
       "Des conditions préférentielles peuvent être offertes pour les réservations récurrentes et sur plusieurs jours. Envoyez-nous votre horaire et nous préparerons une soumission.",
+
+    // Rates & booking, referral program
+    "Rates & booking": "Tarifs et réservation",
+    "Rates & booking terms": "Tarifs et conditions de réservation",
+    "CAD, plus 13% HST.": "Dollars canadiens, TVH de 13 % en sus.",
+    "CAD, plus 13% HST": "Dollars canadiens, TVH de 13 % en sus",
+    "Room Rates & Booking Terms | 1876": "Tarifs des salles et conditions de réservation | 1876",
+    "Room rental rates for the Champlain, Fitzroy and Carlton rooms in Ottawa West, with deposit, payment, catering and referral terms. CAD plus 13% HST.":
+      "Tarifs de location des salles Champlain, Fitzroy et Carlton à Ottawa Ouest, avec les conditions de dépôt, de paiement, de traiteur et de recommandation.",
+    "Room Rates & Booking Terms": "Tarifs des salles et conditions de réservation",
+    "Rates for each room at 1876, and what you need to know to secure your date.":
+      "Les tarifs de chaque salle du 1876 et ce qu’il faut savoir pour confirmer votre date.",
+    Deposit: "Dépôt",
+    "25% to secure your booking": "25 % pour confirmer votre réservation",
+    Balance: "Solde",
+    "Due no later than 72 hours before your event": "À régler au plus tard 72 heures avant votre événement",
+    Taxes: "Taxes",
+    "Room rates": "Tarifs des salles",
+    "All rates are in CAD, plus 13% HST.": "Tous les tarifs sont en dollars canadiens, TVH de 13 % en sus.",
+    "AV equipment is available for an additional charge.": "Équipement audiovisuel offert moyennant des frais.",
+    "{room} rates, CAD before HST": "Tarifs : {room}, en dollars canadiens, avant TVH",
+    Booking: "Réservation",
+    Rate: "Tarif",
+    Hourly: "À l’heure",
+    "Two-hour minimum": "Minimum de deux heures",
+    "Half day": "Demi-journée",
+    "Up to 4 hours": "Jusqu’à 4 heures",
+    "Full day": "Journée complète",
+    "Up to 8 hours": "Jusqu’à 8 heures",
+    "One section": "Une section",
+    "Two sections": "Deux sections",
+    "Full ballroom": "Salle de bal entière",
+    "Standard rates are based on full-day rental. Contact our team to discuss your event requirements and potential special arrangements.":
+      "Les tarifs standards sont établis à la journée complète. Communiquez avec notre équipe pour discuter des besoins de votre événement et d’éventuelles conditions particulières.",
+    "Booking terms": "Conditions de réservation",
+    "A 25% deposit is required to secure your booking.": "Un dépôt de 25 % est requis pour confirmer votre réservation.",
+    "The final balance is due no later than 72 hours before your scheduled event.":
+      "Le solde doit être réglé au plus tard 72 heures avant votre événement.",
+    Payment: "Paiement",
+    "Food & beverages": "Nourriture et boissons",
+    "You may bring your own food and non-alcoholic refreshments, or use a licensed external caterer.":
+      "Vous pouvez apporter votre propre nourriture et vos boissons non alcoolisées, ou faire appel à un traiteur externe titulaire d’un permis.",
+    "Referral program": "Programme de recommandation",
+    "Know someone planning a meeting or event? Past and current clients who refer a new client receive 10% off the base room rental on their next booking.":
+      "Vous connaissez quelqu’un qui planifie une réunion ou un événement ? Les clients actuels et anciens qui nous recommandent un nouveau client obtiennent 10 % de rabais sur la location de base de la salle lors de leur prochaine réservation.",
+    "For past and current clients": "Pour nos clients actuels et anciens",
+    "10%": "10 %",
+    "off the base room rental on your next booking": "de rabais sur la location de base de la salle lors de votre prochaine réservation",
+    "Available to past and current clients once the referred new client’s event has been confirmed, paid in full and completed.":
+      "Offert aux clients actuels et anciens une fois l’événement du nouveau client recommandé confirmé, payé en totalité et terminé.",
+    "Refer. Celebrate. Save 10%.": "Recommandez. Célébrez. Économisez 10 %.",
+    "Enjoyed hosting your event at 1876? Recommend our venue to another business, organization or friend and receive 10% off the base room rental on your next booking.":
+      "Vous avez aimé tenir votre événement au 1876 ? Recommandez notre établissement à une autre entreprise, à un organisme ou à un ami, et obtenez 10 % de rabais sur la location de base de la salle lors de votre prochaine réservation.",
+    "Ask About Our Referral Program": "Renseignez-vous sur notre programme de recommandation",
+
+    "Flexible Spaces. Flexible Pricing.": "Des espaces flexibles. Des tarifs flexibles.",
+    "Whether you’re planning a one-time celebration, a corporate seminar or regular training sessions, we’ll help you find the right space and pricing arrangement for your needs.":
+      "Que vous planifiiez une célébration ponctuelle, un séminaire d’entreprise ou des formations régulières, nous vous aiderons à trouver l’espace et l’entente tarifaire qui conviennent à vos besoins.",
+    "Preferred rates may be available for recurring events, multi-day bookings and selected dates.":
+      "Des tarifs préférentiels peuvent être offerts pour les événements récurrents, les réservations de plusieurs jours et certaines dates.",
+    "All standard rates are in CAD, plus 13% HST.": "Tous les tarifs standards sont en dollars canadiens, TVH de 13 % en sus.",
+    "Request a Personalized Quote": "Demander une soumission personnalisée",
+    "Standard room rates": "Tarifs standards des salles",
+    "Planning a recurring, multi-day or package booking?": "Vous planifiez une réservation récurrente, de plusieurs jours ou un forfait ?",
+    "See more ways to save": "Découvrir d’autres façons d’économiser",
+
+    "Audiovisual Equipment & Accessories": "Équipement audiovisuel et accessoires",
+    "Enhance your event with our on-site audiovisual equipment. Tell us what you need, and we’ll help you put together a suitable equipment package. Preferred package pricing may be available.":
+      "Rehaussez votre événement grâce à notre équipement audiovisuel sur place. Dites-nous ce dont vous avez besoin, et nous vous aiderons à composer un forfait d’équipement adapté. Des tarifs préférentiels sur les forfaits peuvent être offerts.",
+    "LCD Projector with Extension Cord & Power Bar": "Projecteur ACL avec rallonge et barre d’alimentation",
+    TV: "Téléviseur",
+    "Wireless or Lapel Microphone": "Microphone sans fil ou cravate",
+    "Complete Sound System": "Système de sonorisation complet",
+    "Flip Chart or Whiteboard": "Tableau de conférence ou tableau blanc",
+    Podium: "Lutrin",
+    Equipment: "Équipement",
+    "Standard rate": "Tarif standard",
+    "Audiovisual equipment rates, CAD before HST": "Tarifs de l’équipement audiovisuel, en dollars canadiens, avant TVH",
+    "Ask about an equipment package": "Demander un forfait d’équipement",
+    "AV equipment & packages": "Équipement audiovisuel et forfaits",
+
+    "More Ways to Save": "D’autres façons d’économiser",
+    "Recurring Bookings": "Réservations récurrentes",
+    "Preferred rates for weekly, biweekly and monthly meetings, training sessions and events.":
+      "Des tarifs préférentiels pour les réunions, formations et événements hebdomadaires, aux deux semaines ou mensuels.",
+    "Multi-Day Events": "Événements de plusieurs jours",
+    "Customized pricing for conferences, seminars and extended programs.":
+      "Des tarifs sur mesure pour les conférences, les séminaires et les programmes prolongés.",
+    "Selected Dates & Last-Minute Bookings": "Certaines dates et réservations de dernière minute",
+    "Contact our team to explore special rates based on availability.":
+      "Communiquez avec notre équipe pour connaître les tarifs spéciaux selon les disponibilités.",
+    "Room & Equipment Packages": "Forfaits salle et équipement",
+    "Personalized packages tailored to your event requirements and budget.":
+      "Des forfaits personnalisés selon les besoins et le budget de votre événement.",
+    "Every event is different. Share your plans with us, and we’ll work with you to find the most suitable arrangement.":
+      "Chaque événement est unique. Parlez-nous de vos projets, et nous trouverons ensemble l’entente la mieux adaptée.",
+    "All special offers are subject to availability and approval.":
+      "Toutes les offres spéciales sont sous réserve de disponibilité et d’approbation.",
+    "Special rates & packages": "Tarifs spéciaux et forfaits",
+    "Preferred rates": "Tarifs préférentiels",
+
+    "Booking details": "Modalités de réservation",
+    "More Value for Your Event": "Plus de valeur pour votre événement",
+    "Complimentary essentials and no mandatory catering packages, so you stay in control of your event and your budget.":
+      "L’essentiel est offert, sans forfait traiteur obligatoire : vous gardez le contrôle de votre événement et de votre budget.",
+    "Complimentary on-site parking": "Stationnement gratuit sur place",
+    "Dedicated event entrance": "Entrée réservée aux événements",
+    "Freedom to choose your own external caterer": "Liberté de choisir votre propre traiteur externe",
+    "No mandatory catering packages": "Aucun forfait traiteur obligatoire",
 
     // Inquiry received
     "Inquiry received | 1876": "Demande reçue | 1876",
