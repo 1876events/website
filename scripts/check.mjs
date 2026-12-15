@@ -65,6 +65,14 @@ for (const f of htmlFiles) {
         const types = data["@graph"].map((n) => [].concat(n["@type"]).join("+"));
         if (!types.some((t) => t.includes("LocalBusiness"))) fail(url, "JSON-LD has no LocalBusiness");
         if (!["/", "/fr/"].includes(url) && !types.includes("BreadcrumbList")) fail(url, "JSON-LD has no BreadcrumbList");
+        // FAQPage structured data must match the visible questions exactly.
+        // Typesetting adds no-break spaces to the visible text only, so compare with plain spaces.
+        const spaces = (x) => x.replace(/[  ]/g, " ");
+        const textOf = (h) => spaces(h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"')).trim();
+        const visible = [...html.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<div class="faq__a"><p>([\s\S]*?)<\/p>/g)].map((m) => [textOf(m[1]), textOf(m[2])]);
+        const faqNode = data["@graph"].find((n) => n["@type"] === "FAQPage");
+        const marked = (faqNode?.mainEntity || []).map((q) => [spaces(q.name), spaces(q.acceptedAnswer.text)]);
+        if (JSON.stringify(visible) !== JSON.stringify(marked)) fail(url, `FAQPage structured data (${marked.length}) doesn't match the ${visible.length} visible FAQs`);
       } catch (e) {
         fail(url, `JSON-LD doesn't parse: ${e.message}`);
       }
@@ -137,7 +145,7 @@ const fakeScript = (answer) => async (url, opts) => {
   sent.push({ url, body: JSON.parse(opts.body) });
   return new Response(JSON.stringify(answer), { status: 200, headers: { "Content-Type": "application/json" } });
 };
-const sheetBody = { name: "S", email: "s@example.com", space: "Fitzroy Room", dateUndecided: "yes", message: "Sheet", elapsed: 5000 };
+const sheetBody = { name: "S", email: "s@example.com", space: "Fitzroy Room", dateUndecided: "yes", message: "Sheet", source: "Referral", referredBy: "Pat Client", elapsed: 5000 };
 const sheetOk = await handleInquiry({ method: "POST", body: sheetBody, ip: "198.51.100.10", env: sheetEnv, fetchImpl: fakeScript({ ok: true }) });
 const sheetNo = await handleInquiry({ method: "POST", body: { ...sheetBody, email: "s2@example.com" }, ip: "198.51.100.11", env: sheetEnv, fetchImpl: fakeScript({ ok: false }) });
 const sheetRetry = await handleInquiry({ method: "POST", body: { ...sheetBody, email: "s2@example.com" }, ip: "198.51.100.11", env: sheetEnv, fetchImpl: fakeScript({ ok: true }) });
@@ -158,12 +166,15 @@ const webhook = crmRequests[1];
 const expect = (name, cond) => { if (!cond) fail("api/inquiry", name); };
 expect("sheet: accepted when script answers ok", sheetOk.status === 200 && sheetOk.json.ok);
 expect("sheet: payload matches the script's fields", row.room === "Fitzroy Room" && row.dateFlexible === true && row.eventDate === "" && row.secret === "s3cret" && !("website" in row));
+expect("sheet: referral source and referrer are sent", row.source === "Referral" && row.referredBy === "Pat Client");
 expect("sheet: script answering ok:false fails the inquiry", sheetNo.status === 502 && !sheetNo.json.ok);
 expect("sheet: visitor can retry after a failure", sheetRetry.status === 200 && sheetRetry.json.ok && sent.length === 3);
 expect("CRM outage preserves accepted inquiry", crmFailure.status === 200 && crmFailure.json.ok);
 expect("CRM sent after Sheets with its own bearer secret", crmRequests[0]?.url === sheetEnv.SHEETS_WEBHOOK_URL && webhook?.url === crmEnv.CRM_WEBHOOK_URL && webhook.headers.Authorization === "Bearer test-secret");
 expect("CRM payload uses normalized fields", webhook?.body.language === "fr" && webhook.body.eventDate === null && webhook.body.dateUndecided === true && webhook.body.guestCount === 25 && webhook.body.utmSource === "newsletter" && typeof webhook.body.submissionId === "string" && !("secret" in webhook.body));
 expect("invalid calendar date and guest count are rejected", invalidEvent.status === 422 && invalidEvent.json.fields.eventDate && invalidEvent.json.fields.guests);
+expect("sheet: unknown sources are dropped", (await handleInquiry({ method: "POST", body: { ...sheetBody, email: "s3@example.com", source: "Billboard" }, ip: "198.51.100.12", env: sheetEnv, fetchImpl: fakeScript({ ok: true }) })).status === 200 && sent.at(-1).body.source === "" && sent.at(-1).body.referredBy === "");
+expect("sheet: referrer ignored unless source is Referral", (await handleInquiry({ method: "POST", body: { ...sheetBody, email: "s4@example.com", source: "Google" }, ip: "198.51.100.13", env: sheetEnv, fetchImpl: fakeScript({ ok: true }) })).status === 200 && sent.at(-1).body.source === "Google" && sent.at(-1).body.referredBy === "");
 expect("valid inquiry accepted", ok.status === 200 && ok.json.ok);
 expect("duplicate accepted once", dup.status === 200 && dup.json.ok);
 expect("invalid fields rejected with 422", bad.status === 422 && bad.json.fields.name && bad.json.fields.email);

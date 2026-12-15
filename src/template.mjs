@@ -19,6 +19,8 @@ const ICONS = {
   layout: '<rect x="3.5" y="4.5" width="17" height="15"/><path d="M10 4.5v15M10 12h10.5"/>',
   wifi: '<path d="M3 9.5a13 13 0 0 1 18 0"/><path d="M6.2 12.8a8.5 8.5 0 0 1 11.6 0"/><path d="M9.3 16a4 4 0 0 1 5.4 0"/><circle cx="12" cy="19" r=".9" fill="currentColor" stroke="none"/>',
   screen: '<rect x="3.5" y="4" width="17" height="11"/><path d="M12 15v5M8.5 20.5h7"/>',
+  dish: '<path d="M3.5 16.5h17M5 16.5a7 7 0 0 1 14 0M12 9.5V8M10.5 8h3M4 19.5h16"/>',
+  check: '<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.5 2.5 5-5"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 15.2l2 2 4-4"/>',
 };
 
@@ -46,7 +48,10 @@ const photo = (t, { file, alt, pos }, { cls = "", eager = false, sizes = "100vw"
 const imageUrl = (domain, file) => (PHOTOS[file] ? `${domain}${photoUrl(file, PHOTOS[file].widths.at(-1))}.jpg` : null);
 
 const roomPath = (r) => `/spaces/${r.slug}/`;
+const RATES_PATH = "/rates-and-booking/";
 const sqft = (t, n) => t("{n} sq. ft.", { n: t.num(n) });
+// "$1,050" in English, "1 050 $" in French.
+const money = (t, n) => (t.locale === "fr" ? `${t.num(n)}\u202F$` : `$${t.num(n)}`);
 
 // Shared components -------------------------------------------------------
 
@@ -80,11 +85,14 @@ const faqList = (t, items) =>
     .join("")}
       </div>`;
 
-const faqSection = (t, items, { title = "Frequently asked questions" } = {}) => `
+// `more` adds a link under the heading, outside the answers, so the visible
+// answers and the FAQPage structured data stay identical.
+const faqSection = (t, items, { title = "Frequently asked questions", more } = {}) => `
   <section class="section faq" id="faq" aria-labelledby="faq-title">
     <div class="wrap faq__grid">
       <div>
         <h2 class="h2" id="faq-title">${t(title)}</h2>
+        ${more ? `<p class="lead"><a class="text-link" href="${t.path(more.path)}">${t(more.label)}</a></p>` : ""}
       </div>
       ${faqList(t, items)}
     </div>
@@ -111,6 +119,27 @@ const capacityTable = (t, r) =>
         .join("")}</tbody></table>`
     : "";
 
+// A room's approved rates (Rates & Booking page). Same look as the capacity table.
+const ratesTable = (t, r) =>
+  `<table class="cap-table rate-table"><caption>${t("{room} rates, CAD before HST", { room: r.name })}</caption><thead><tr><th scope="col">${t("Booking")}</th><th scope="col">${t("Rate")}</th></tr></thead><tbody>${r.rates
+    .map(
+      (x) =>
+        `<tr><th scope="row">${t(x.label)}<span class="rate-table__sub">${t(x.detail)}</span></th><td>${money(t, x.amount)}${x.unit ? `<span class="rate-table__unit">${t(x.unit)}</span>` : ""}</td></tr>`
+    )
+    .join("")}</tbody></table>`;
+
+// "Also useful" links: landing pages by path, plus fixed extra links.
+const relatedSection = (t, links) => `
+  <section class="section section--tight related" aria-labelledby="related-title">
+    <div class="wrap">
+      <h2 class="h3" id="related-title">${t("Also useful")}</h2>
+      <ul class="guides__list guides__list--compact">${links
+        .map((x) => `<li><a class="guide" href="${t.path(x.path)}"><span class="guide__title">${t(x.name)} ${arrow}</span></a></li>`)
+        .join("")}
+      </ul>
+    </div>
+  </section>`;
+
 // data-space / data-event-type preselect the form. Values stay in English:
 // they are what the form submits and what the server accepts.
 const ctaAttrs = ({ space, eventType } = {}) =>
@@ -133,7 +162,7 @@ const formMessages = (t, site) => ({
 
 // The inquiry form. `space` and `eventType` preselect the matching options.
 const contactSection = (ctx, t, { space = "", eventType = "", title = "Tell us about your event", room = "" } = {}) => {
-  const { site, rooms, eventTypes } = ctx;
+  const { site, rooms, eventTypes, inquirySources } = ctx;
   const opt = (value, label, selected) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${t(label)}</option>`;
   return `
   <section class="section contact" id="contact" aria-labelledby="contact-title">
@@ -196,6 +225,17 @@ const contactSection = (ctx, t, { space = "", eventType = "", title = "Tell us a
               ${eventTypes.map((x) => opt(x, x, x === eventType)).join("")}
             </select>
           </div>
+          <div class="field">
+            <label for="f-source">${t("How did you hear about us?")}</label>
+            <select id="f-source" name="source">
+              ${opt("", "Select one", true)}
+              ${inquirySources.map((x) => opt(x, x, false)).join("")}
+            </select>
+          </div>
+          <div class="field" id="f-referrer-field">
+            <label for="f-referrer">${t("Name of person who referred you")}</label>
+            <input id="f-referrer" name="referredBy" type="text" autocomplete="off" maxlength="120">
+          </div>
           <div class="field field--full">
             <label for="f-message">${t("Message")}</label>
             <textarea id="f-message" name="message" rows="5" maxlength="5000" placeholder="${t.attr("Timing, room setup, AV needs, or anything else we should know")}"></textarea>
@@ -247,6 +287,8 @@ const venueNode = (ctx, t) => {
       ...(a.postalCode && { postalCode: a.postalCode }),
     },
     hasMap: site.maps.placeUrl,
+    currenciesAccepted: "CAD",
+    paymentAccepted: site.paymentMethods.join(", "),
     areaServed: ["Ottawa", "Nepean", "Kanata", "Bells Corners"].map((name) => ({ "@type": "Place", name })),
     amenityFeature: ctx.features
       .filter((f) => ["parking", "wifi", "door"].includes(f.icon))
@@ -420,6 +462,7 @@ ${page.body}
     <nav class="footer__col" aria-label="${t.attr("Venue")}">
       <p class="footer__head">${t("Venue")}</p>
       <ul>
+        <li><a href="${t.path(RATES_PATH)}">${t("Rates & booking")}</a></li>
         <li><a href="${t.path("/#location")}">${t("Location")}</a></li>
         <li><a href="${t.path("/#faq")}">${t("FAQ")}</a></li>
         <li><a href="${contactHref}">${t("Request availability")}</a></li>
@@ -448,7 +491,7 @@ ${page.noForm ? "" : `<div class="mcta" inert>
 // Homepage ----------------------------------------------------------------
 
 const homeBody = (ctx, t) => {
-  const { site, images, rooms, features, corporate, faqs, ticker, landingPages, totalSqft } = ctx;
+  const { site, images, rooms, features, corporate, faqs, ticker, landingPages, totalSqft, referral } = ctx;
   const a = site.address;
   const p = site.pricing;
   const maxWidth = Math.max(...rooms.map((r) => Math.sqrt(r.sqft * (r.shape || 1))));
@@ -557,7 +600,7 @@ const homeBody = (ctx, t) => {
         <ul class="corp__points">${corporate.points.map((x) => `<li>${t(x)}</li>`).join("")}</ul>
         <p class="corp__offer">${t(corporate.offer)}</p>
         <a class="btn btn--gold" href="#contact" data-cta="corporate"${ctaAttrs({ eventType: "Recurring booking" })}>${t("Discuss a Recurring Booking")}</a>
-        <p class="corp__more"><a href="${t.path("/recurring-meeting-space-ottawa/")}">${t("Recurring bookings")}</a> &middot; <a href="${t.path("/corporate-training-space-ottawa/")}">${t("Corporate training space")}</a></p>
+        <p class="corp__more"><a href="${t.path("/recurring-meeting-space-ottawa/")}">${t("Recurring bookings")}</a> &middot; <a href="${t.path("/corporate-training-space-ottawa/")}">${t("Corporate training space")}</a> &middot; <a href="${t.path(RATES_PATH + "#save")}">${t("Preferred rates")}</a></p>
       </div>
       <div>
         <p class="corp__label">${t("Well suited to")}</p>
@@ -578,6 +621,7 @@ const homeBody = (ctx, t) => {
         <p class="price__applies">${t(p.appliesTo)}</p>
         <p class="price__fine">${t(p.fine)}</p>
         <a class="btn" href="#contact" data-cta="pricing">${t("Request Pricing & Availability")}</a>
+        <p class="price__more"><a class="text-link" href="${t.path(RATES_PATH)}">${t("See all room rates and booking terms")}</a></p>
       </div>
     </div>
   </section>
@@ -592,6 +636,16 @@ ${
   </a>`
     : ""
 }
+
+  <aside class="promo" id="referral" aria-labelledby="referral-title" hidden>
+    <button class="promo__close" type="button" aria-label="${t.attr("Close")}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="eyebrow">${t("For past and current clients")}</p>
+    <p class="promo__title" id="referral-title">${t(referral.title)}</p>
+    <p class="promo__amount">${t(referral.amount)}</p>
+    <p class="promo__label">${t(referral.label)}</p>
+    <p class="promo__fine">${t(referral.fine)}</p>
+    <a class="text-link promo__more" href="${t.path(RATES_PATH + "#referral")}">${t("Rates & booking terms")}</a>
+  </aside>
 
   <section class="section guides" id="plan" aria-labelledby="guides-title">
     <div class="wrap">
@@ -625,16 +679,21 @@ ${
       </div>
     </div>
   </section>
-${faqSection(t, faqs)}
+${faqSection(t, faqs, { more: { path: RATES_PATH, label: "Rates & booking terms" } })}
 ${contactSection(ctx, t)}`;
 };
 
 // Room page ---------------------------------------------------------------
 
+// Homepage FAQs repeated on room pages (also their FAQPage structured data).
+const roomFaqsOf = (ctx) => ctx.faqs.filter((f) => /parking|Wi-Fi|layout|tour|audiovisual/i.test(f.q));
+
 const roomBody = (ctx, t, r) => {
-  const { rooms } = ctx;
+  const { rooms, landingPages } = ctx;
   const others = rooms.filter((x) => x !== r);
-  const roomFaqs = ctx.faqs.filter((f) => /parking|Wi-Fi|layout|tour|audiovisual/i.test(f.q));
+  const roomFaqs = roomFaqsOf(ctx);
+  // Landing pages that recommend this room first or second.
+  const related = landingPages.filter((lp) => lp.rooms.slice(0, 2).includes(r.id)).slice(0, 3);
   const gallery = r.gallery || [];
   return `
   <section class="page-hero" aria-labelledby="page-title">
@@ -647,7 +706,12 @@ const roomBody = (ctx, t, r) => {
           [t("Size"), sqft(t, r.sqft)],
           [t("Setups"), r.layouts.map((x) => t(x)).join(", ")],
           [t("Sections"), r.sections ? t("Divides into {n} sections", { n: r.sections.length }) : ""],
-          [t("Pricing"), r.pricing ? t(r.pricing) : t("Quoted for your date and timing")],
+          [
+            t("Pricing"),
+            r.pricing
+              ? `${t(r.pricing)} <span class="facts__sub">${t("CAD, plus 13% HST.")} <a class="text-link" href="${t.path(RATES_PATH + "#" + r.id)}">${t("Rates & booking terms")}</a></span>`
+              : t("Quoted for your date and timing"),
+          ],
         ])}
         <div class="actions">
           <a class="btn" href="#contact" data-cta="room-hero"${ctaAttrs({ space: r.formValue })}>${t("Request Availability")}</a>
@@ -669,7 +733,10 @@ const roomBody = (ctx, t, r) => {
     </div>
     <div class="wrap split">
       <h2 class="h3">${t("Equipment & amenities")}</h2>
-      <ul class="ticks">${[...r.equipment, "Free on-site parking", "Separate event entrance"].map((u) => `<li>${t(u)}</li>`).join("")}</ul>
+      <div>
+        <ul class="ticks">${[...r.equipment, "Free on-site parking", "Separate event entrance"].map((u) => `<li>${t(u)}</li>`).join("")}</ul>
+        <p class="price__more"><a class="text-link" href="${t.path(RATES_PATH + "#equipment")}">${t("AV equipment & packages")}</a></p>
+      </div>
     </div>
     ${capacityTable(t, r) ? `<div class="wrap split"><h2 class="h3">${t("Capacity")}</h2>${capacityTable(t, r)}</div>` : ""}
   </section>
@@ -702,6 +769,7 @@ ${
     </div>
   </section>
 ${faqSection(t, roomFaqs, { title: "Questions about booking" })}
+${relatedSection(t, [...related.map((lp) => ({ path: lp.path, name: lp.h1 })), { path: RATES_PATH, name: "Rates & booking terms" }])}
 ${contactSection(ctx, t, { space: r.formValue, title: "Request the {room}", room: r.name })}`;
 };
 
@@ -767,18 +835,134 @@ const landingBody = (ctx, t, lp) => {
     </div>
   </section>
 ${faqSection(t, lp.faqs)}
+${relatedSection(t, [
+  ...related.map((x) => ({ path: x.path, name: x.h1 })),
+  { path: RATES_PATH, name: "Rates & booking terms" },
+  { path: RATES_PATH + "#save", name: "Special rates & packages" },
+  { path: "/", name: "All spaces at 1876" },
+])}
+${contactSection(ctx, t, { space: lp.cta.space, eventType: lp.cta.eventType })}`;
+};
 
-  <section class="section section--tight related" aria-labelledby="related-title">
-    <div class="wrap">
-      <h2 class="h3" id="related-title">${t("Also useful")}</h2>
-      <ul class="guides__list guides__list--compact">${related
-        .map((x) => `<li><a class="guide" href="${t.path(x.path)}"><span class="guide__title">${t(x.h1)} ${arrow}</span></a></li>`)
-        .join("")}
-        <li><a class="guide" href="${t.path("/")}"><span class="guide__title">${t("All spaces at 1876")} ${arrow}</span></a></li>
-      </ul>
+// Rates & Booking page ----------------------------------------------------
+
+const ratesBody = (ctx, t) => {
+  const { rooms, booking, referral, landingPages, ratesIntro, equipmentRates: av, savings, value } = ctx;
+  const quote = (cta) => `<a class="btn" href="#contact" data-cta="${cta}">${t(savings.cta)}</a>`;
+  return `
+  <section class="page-hero" aria-labelledby="page-title">
+    <div class="wrap page-hero__grid">
+      <div class="page-hero__text">
+        <h1 class="eyebrow" id="page-title">${t("Room Rates & Booking Terms")}</h1>
+        <p class="page-title">${t(ratesIntro.title)}</p>
+        <p class="lead">${t(ratesIntro.lead)}</p>
+        <p class="rates__preferred">${t(ratesIntro.preferred)}</p>
+        <p class="rates__tax">${t(ratesIntro.taxes)}</p>
+        <div class="actions">
+          ${quote("rates-hero")}
+          <a class="btn btn--ghost" href="#contact" data-cta="rates-tour"${ctaAttrs({ eventType: "Venue tour" })}>${t("Schedule a Venue Tour")}</a>
+        </div>
+      </div>
+      ${photo(t, ctx.images.hero[0], { cls: "room__media page-hero__media", eager: true, sizes: "(min-width: 900px) 55vw, 100vw" })}
     </div>
   </section>
-${contactSection(ctx, t, { space: lp.cta.space, eventType: lp.cta.eventType })}`;
+
+  <section class="section section--tight" aria-labelledby="rates-title">
+    <div class="wrap">
+      <h2 class="h2" id="rates-title">${t("Standard room rates")}</h2>
+      <p class="lead rates__lead">${t("Planning a recurring, multi-day or package booking?")} <a class="text-link" href="#save">${t("See more ways to save")}</a></p>
+    </div>
+    ${rooms
+      .map(
+        (r) => `
+    <div class="wrap split rates__room" id="${r.id}">
+      <h3 class="h3"><a href="${t.path(roomPath(r))}">${t(r.name)}</a><span class="rates__meta">${sqft(t, r.sqft)}${r.sections ? ` &middot; ${t("divides into {n} sections", { n: r.sections.length })}` : ""}</span></h3>
+      <div class="prose">
+        ${ratesTable(t, r)}
+        ${r.ratesNote ? `<p class="rates__note">${t(r.ratesNote)}</p>` : ""}
+      </div>
+    </div>`
+      )
+      .join("")}
+    <div class="wrap split rates__room" id="equipment">
+      <h2 class="h3">${t(av.title)}</h2>
+      <div class="prose">
+        <p>${t(av.lead)}</p>
+        ${
+          av.confirmed
+            ? `<table class="cap-table rate-table"><caption>${t("Audiovisual equipment rates, CAD before HST")}</caption><thead><tr><th scope="col">${t("Equipment")}</th><th scope="col">${t("Standard rate")}</th></tr></thead><tbody>${av.items
+                .map((x) => `<tr><th scope="row">${t(x.name)}</th><td>${money(t, x.amount)}</td></tr>`)
+                .join("")}</tbody></table>`
+            : `<ul class="ticks">${av.items.map((x) => `<li>${t(x.name)}</li>`).join("")}</ul><p class="rates__note">${t(booking.equipment)}</p>`
+        }
+        <p class="price__more"><a class="text-link" href="#contact" data-cta="rates-equipment">${t("Ask about an equipment package")}</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark save" id="save" aria-labelledby="save-title">
+    <div class="wrap">
+      <h2 class="h2" id="save-title">${t(savings.title)}</h2>
+      <ol class="save__list">${savings.items
+        .map((x, i) => `<li class="save__item"><span class="save__num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><h3 class="save__title">${t(x.title)}</h3><p>${t(x.text)}</p></li>`)
+        .join("")}</ol>
+      <div class="save__close">
+        <p class="save__closing">${t(savings.closing)}</p>
+        <div>
+          <a class="btn btn--gold" href="#contact" data-cta="rates-save">${t(savings.cta)}</a>
+          <p class="save__fine">${t(savings.fine)}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pricing refer" id="referral" aria-labelledby="referral-title">
+    <div class="wrap pricing__grid">
+      <div>
+        <p class="eyebrow">${t(referral.title)}</p>
+        <h2 class="h2 refer__title" id="referral-title">${t(referral.headline)}</h2>
+        <p class="lead">${t(referral.intro)}</p>
+        <a class="btn btn--ghost refer__cta" href="#contact" data-cta="rates-referral">${t(referral.cta)}</a>
+      </div>
+      <div class="price refer__price">
+        <p class="price__label">${t("For past and current clients")}</p>
+        <p class="price__amount refer__amount">${t(referral.amount)}</p>
+        <p class="price__applies">${t(referral.label)}</p>
+        <p class="price__fine">${t(referral.fine)}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight value" id="value" aria-labelledby="value-title">
+    <div class="wrap">
+      <h2 class="h2" id="value-title">${t(value.title)}</h2>
+      <p class="lead rates__lead">${t(value.lead)}</p>
+      <ul class="value__list">${value.items.map((x) => `<li>${icon(x.icon)}<span>${t(x.text)}</span></li>`).join("")}</ul>
+    </div>
+  </section>
+
+  <section class="section section--tight rates__terms" aria-labelledby="terms-title">
+    <div class="wrap">
+      <h2 class="h2 rates__terms-title" id="terms-title">${t("Booking details")}</h2>
+    </div>
+    <div class="wrap split" id="terms">
+      <h3 class="h3">${t("Booking terms")}</h3>
+      <ul class="ticks">${booking.terms.map((x) => `<li>${t(x)}</li>`).join("")}</ul>
+    </div>
+    <div class="wrap split" id="payment">
+      <h3 class="h3">${t("Payment")}</h3>
+      <div class="prose"><p>${t("We currently accept Interac e-Transfer and EFT (electronic funds transfer).")}</p></div>
+    </div>
+    <div class="wrap split" id="food">
+      <h3 class="h3">${t("Food & beverages")}</h3>
+      <div class="prose"><p>${t(booking.food)}</p><p>${t(booking.alcohol)}</p></div>
+    </div>
+  </section>
+${relatedSection(t, [
+  ...rooms.map((r) => ({ path: roomPath(r), name: r.name })),
+  ...landingPages.map((lp) => ({ path: lp.path, name: lp.h1 })),
+])}
+${contactSection(ctx, t)}`;
 };
 
 // Simple pages ------------------------------------------------------------
@@ -821,6 +1005,7 @@ export function renderSite(content, photos = {}, dictionaries = {}) {
       about: `${ctx.site.domain}${roomPath(r)}#room`,
       cta: { space: r.formValue },
       crumbs: [home, { name: r.name, path: roomPath(r) }],
+      faqs: roomFaqsOf(ctx),
       body: (t) => roomBody(ctx, t, r),
     });
   }
@@ -836,6 +1021,17 @@ export function renderSite(content, photos = {}, dictionaries = {}) {
       body: (t) => landingBody(ctx, t, lp),
     });
   }
+  defs.push({
+    key: RATES_PATH,
+    title: (t) => t.plain("Room Rates & Booking Terms | 1876"),
+    description: (t) =>
+      t.plain(
+        "Room rental rates for the Champlain, Fitzroy and Carlton rooms in Ottawa West, with deposit, payment, catering and referral terms. CAD plus 13% HST."
+      ),
+    ogFile: ctx.images.hero[0].file,
+    crumbs: [home, { name: "Rates & booking", path: RATES_PATH }],
+    body: (t) => ratesBody(ctx, t),
+  });
   defs.push({
     key: "/inquiry-received/",
     title: (t) => t.plain("Inquiry received | 1876"),

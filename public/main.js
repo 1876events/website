@@ -91,6 +91,45 @@
     watch.forEach((el) => el && io.observe(el));
   }
 
+  /* Referral pop-up (home only): appears once the visitor is past the middle
+     of the page, hides near the form, and stays closed for the visit once dismissed. */
+  const promo = d.getElementById("referral");
+  if (promo && promo.classList.contains("promo")) {
+    let closed = false;
+    try { closed = sessionStorage.getItem("promo-closed") === "1"; } catch {}
+    let nearForm = false;
+    const contact = d.getElementById("contact");
+    if (contact && hasIO) {
+      new IntersectionObserver(([en]) => { nearForm = en.isIntersecting; onPromo(); }).observe(contact);
+    }
+    const show = (on) => {
+      if (on === promo.classList.contains("is-in")) return;
+      d.body.classList.toggle("promo-open", on);
+      if (on) {
+        promo.hidden = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => promo.classList.add("is-in")));
+      } else {
+        promo.classList.remove("is-in");
+        setTimeout(() => { if (!promo.classList.contains("is-in")) promo.hidden = true; }, 500);
+      }
+    };
+    let seen = false;
+    const onPromo = () => {
+      if (closed) return show(false);
+      const max = d.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0 && window.scrollY / max >= 0.4) seen = true;
+      show(seen && !nearForm);
+    };
+    promo.querySelector(".promo__close").addEventListener("click", () => {
+      closed = true;
+      try { sessionStorage.setItem("promo-closed", "1"); } catch {}
+      show(false);
+    });
+    promo.querySelector(".promo__more").addEventListener("click", () => track("referral_click"));
+    window.addEventListener("scroll", onPromo, { passive: true });
+    onPromo();
+  }
+
   /* Inquiry form */
   if (!form) return;
   const openedAt = Date.now();
@@ -125,6 +164,20 @@
     date.disabled = undecided.checked;
     if (undecided.checked) { date.dataset.iso = ""; date.value = ""; }
   });
+
+  /* "Name of person who referred you" shows only when Referral is chosen
+     (without JavaScript it is always shown; the server ignores it otherwise). */
+  const source = form.elements.source;
+  const referrer = d.getElementById("f-referrer-field");
+  if (source && referrer) {
+    const syncReferrer = () => {
+      const show = source.value === "Referral";
+      referrer.hidden = !show;
+      if (!show) form.elements.referredBy.value = "";
+    };
+    syncReferrer();
+    source.addEventListener("change", syncReferrer);
+  }
 
   const status = form.querySelector(".form__status");
   const submit = form.querySelector('[type="submit"]');

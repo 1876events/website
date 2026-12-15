@@ -17,9 +17,9 @@
 //   INQUIRY_DRY_RUN=1     log inquiries instead of emailing (local testing)
 
 import { randomUUID } from "node:crypto";
-import { site, rooms, eventTypes } from "../src/content.mjs";
+import { site, rooms, eventTypes, inquirySources } from "../src/content.mjs";
 
-const MAX = { name: 120, email: 200, company: 160, phone: 40, message: 5000, page: 200 };
+const MAX = { name: 120, email: 200, company: 160, phone: 40, message: 5000, page: 200, referredBy: 120 };
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
 const RATE = { max: 5, windowMs: 10 * 60 * 1000 };
 const DUPLICATE_MS = 10 * 60 * 1000;
@@ -64,6 +64,8 @@ const LABELS = {
   guests: "Approximate guests",
   space: "Preferred room",
   eventType: "Event type",
+  source: "Heard about us via",
+  referredBy: "Referred by",
   message: "Message",
   page: "Sent from",
   language: "Language",
@@ -108,6 +110,8 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
     guests: guestCount === null ? "" : String(guestCount),
     space: roomNames.includes(body.space) ? body.space : "Not sure yet",
     eventType: eventTypes.includes(body.eventType) ? body.eventType : "",
+    source: inquirySources.includes(body.source) ? body.source : "",
+    referredBy: body.source === "Referral" ? clean(body.referredBy, MAX.referredBy) : "",
     message: clean(body.message, MAX.message, { multiline: true }),
     page: clean(body.page, MAX.page),
     language: lang === "fr" ? "French (reply in French)" : "",
@@ -175,6 +179,8 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
       guests: data.guests,
       room: data.space,
       eventType: data.eventType,
+      source: data.source,
+      referredBy: data.referredBy,
       message: data.message,
       language: lang,
       page: data.page,
