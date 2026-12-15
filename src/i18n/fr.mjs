@@ -271,6 +271,8 @@ export const fr = {
     "Enter your email so we can reply.": "Indiquez votre courriel pour que nous puissions vous répondre.",
     "Enter an email address like name@example.com.": "Indiquez une adresse courriel comme nom@exemple.com.",
     "Please check the highlighted fields.": "Veuillez vérifier les champs indiqués.",
+    "Enter a valid event date.": "Indiquez une date d’événement valide.",
+    "Enter a guest count from 1 to 10,000.": "Indiquez un nombre de participants entre 1 et 10 000.",
     "Too many inquiries in a short time. Please wait a few minutes, or email {email}.":
       "Trop de demandes en peu de temps. Veuillez patienter quelques minutes ou écrire à {email}.",
     "Your inquiry didn’t send. Check your connection and try again, or email {email}.":

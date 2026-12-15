@@ -124,6 +124,8 @@ const formMessages = (t, site) => ({
   nameMissing: t.plain("Enter your name."),
   emailMissing: t.plain("Enter your email so we can reply."),
   emailInvalid: t.plain("Enter an email address like name@example.com."),
+  eventDateInvalid: t.plain("Enter a valid event date."),
+  guestsInvalid: t.plain("Enter a guest count from 1 to 10,000."),
   checkFields: t.plain("Please check the highlighted fields."),
   tooMany: t.plain("Too many inquiries in a short time. Please wait a few minutes, or email {email}.", { email: site.email }),
   failed: t.plain("Your inquiry didn’t send. Check your connection and try again, or email {email}.", { email: site.email }),
@@ -171,12 +173,14 @@ const contactSection = (ctx, t, { space = "", eventType = "", title = "Tell us a
           </div>
           <div class="field">
             <label for="f-date">${t("Event date")}</label>
-            <input id="f-date" name="eventDate" type="date">
+            <input id="f-date" name="eventDate" type="date" aria-describedby="f-date-err">
+            <p class="field__err" id="f-date-err"></p>
             <label class="check"><input type="checkbox" name="dateUndecided" value="yes"> ${t("I don’t have a date yet")}</label>
           </div>
           <div class="field">
             <label for="f-guests">${t("Approximate number of guests")}</label>
-            <input id="f-guests" name="guests" type="number" min="1" max="10000" inputmode="numeric">
+            <input id="f-guests" name="guests" type="number" min="1" max="10000" inputmode="numeric" aria-describedby="f-guests-err">
+            <p class="field__err" id="f-guests-err"></p>
           </div>
           <div class="field">
             <label for="f-space">${t("Preferred room")}</label>

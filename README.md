@@ -78,7 +78,8 @@ Spam protection: a hidden honeypot field, a minimum time on the form, a per-addr
 | `INQUIRY_FROM` | with Resend | Sender on a domain verified in Resend, e.g. `1876 Website <inquiries@1876events.ca>` |
 | `INQUIRY_TO` | no | Recipient; defaults to `site.email` (`events@owomanagement.ca`) |
 | `TURNSTILE_SECRET_KEY` | no | Turns on Cloudflare Turnstile; also set `site.form.turnstileSiteKey` |
-| `CRM_WEBHOOK_URL` | no | Each inquiry is also POSTed here as JSON (for a CRM or Zapier/Make) |
+| `CRM_WEBHOOK_URL` | no | Venue CRM endpoint ending in `/webhooks/website-inquiries` |
+| `CRM_WEBHOOK_SECRET` | with CRM URL | Same 32-byte hex bearer secret configured on the venue CRM server |
 
 \* Set `SHEETS_WEBHOOK_URL`, Resend, or both. If both are set, the sheet must succeed; an email failure is only logged.
 
