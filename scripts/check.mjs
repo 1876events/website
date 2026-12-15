@@ -141,13 +141,29 @@ const sheetBody = { name: "S", email: "s@example.com", space: "Fitzroy Room", da
 const sheetOk = await handleInquiry({ method: "POST", body: sheetBody, ip: "198.51.100.10", env: sheetEnv, fetchImpl: fakeScript({ ok: true }) });
 const sheetNo = await handleInquiry({ method: "POST", body: { ...sheetBody, email: "s2@example.com" }, ip: "198.51.100.11", env: sheetEnv, fetchImpl: fakeScript({ ok: false }) });
 const sheetRetry = await handleInquiry({ method: "POST", body: { ...sheetBody, email: "s2@example.com" }, ip: "198.51.100.11", env: sheetEnv, fetchImpl: fakeScript({ ok: true }) });
+const crmEnv = { ...sheetEnv, CRM_WEBHOOK_URL: "https://crm.example/webhooks/website-inquiries", CRM_WEBHOOK_SECRET: "test-secret" };
+const crmRequests = [];
+const crmFailure = await send({ ...sheetBody, email: "crm@example.com", guests: "25", lang: "fr", utm_source: "newsletter" }, {
+  ip: "198.51.100.12",
+  env: crmEnv,
+  fetchImpl: async (url, opts) => {
+    crmRequests.push({ url, headers: opts.headers, body: JSON.parse(opts.body) });
+    return Response.json({ ok: url === sheetEnv.SHEETS_WEBHOOK_URL }, { status: url === sheetEnv.SHEETS_WEBHOOK_URL ? 200 : 503 });
+  },
+});
+const invalidEvent = await send({ ...sheetBody, email: "event@example.com", eventDate: "2027-02-29", guests: "10001" }, { ip: "198.51.100.13" });
 console.log = log;
 const row = sent[0]?.body || {};
+const webhook = crmRequests[1];
 const expect = (name, cond) => { if (!cond) fail("api/inquiry", name); };
 expect("sheet: accepted when script answers ok", sheetOk.status === 200 && sheetOk.json.ok);
 expect("sheet: payload matches the script's fields", row.room === "Fitzroy Room" && row.dateFlexible === true && row.eventDate === "" && row.secret === "s3cret" && !("website" in row));
 expect("sheet: script answering ok:false fails the inquiry", sheetNo.status === 502 && !sheetNo.json.ok);
 expect("sheet: visitor can retry after a failure", sheetRetry.status === 200 && sheetRetry.json.ok && sent.length === 3);
+expect("CRM outage preserves accepted inquiry", crmFailure.status === 200 && crmFailure.json.ok);
+expect("CRM sent after Sheets with its own bearer secret", crmRequests[0]?.url === sheetEnv.SHEETS_WEBHOOK_URL && webhook?.url === crmEnv.CRM_WEBHOOK_URL && webhook.headers.Authorization === "Bearer test-secret");
+expect("CRM payload uses normalized fields", webhook?.body.language === "fr" && webhook.body.eventDate === null && webhook.body.dateUndecided === true && webhook.body.guestCount === 25 && webhook.body.utmSource === "newsletter" && typeof webhook.body.submissionId === "string" && !("secret" in webhook.body));
+expect("invalid calendar date and guest count are rejected", invalidEvent.status === 422 && invalidEvent.json.fields.eventDate && invalidEvent.json.fields.guests);
 expect("valid inquiry accepted", ok.status === 200 && ok.json.ok);
 expect("duplicate accepted once", dup.status === 200 && dup.json.ok);
 expect("invalid fields rejected with 422", bad.status === 422 && bad.json.fields.name && bad.json.fields.email);

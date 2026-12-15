@@ -149,9 +149,9 @@
     return !msg;
   };
 
-  const required = [...form.querySelectorAll("[required]")];
-  required.forEach((f) => f.addEventListener("blur", () => { if (f.getAttribute("aria-invalid")) checkField(f); }));
-  required.forEach((f) => f.addEventListener("input", () => { if (f.getAttribute("aria-invalid") === "true") checkField(f); }));
+  const validated = [...form.querySelectorAll("[required]"), date, form.elements.guests];
+  validated.forEach((f) => f.addEventListener("blur", () => { if (f.getAttribute("aria-invalid")) checkField(f); }));
+  validated.forEach((f) => f.addEventListener("input", () => { if (f.getAttribute("aria-invalid") === "true") checkField(f); }));
 
   const showDone = () => {
     form.hidden = true;
@@ -167,7 +167,7 @@
     status.textContent = "";
     status.classList.remove("is-error");
 
-    const invalid = required.filter((f) => !checkField(f));
+    const invalid = validated.filter((f) => !checkField(f));
     if (invalid.length) { invalid[0].focus(); return; }
 
     const data = Object.fromEntries(new FormData(form));
@@ -190,7 +190,8 @@
         // Field errors use this page's language; the server reports which fields.
         for (const name of Object.keys(out.fields || {})) {
           const field = form.elements[name];
-          if (field) setError(field, name === "email" && field.value ? msg.emailInvalid : messages[name]?.valueMissing || out.fields[name]);
+          const localized = name === "email" && field?.value ? msg.emailInvalid : msg[`${name}Invalid`];
+          if (field) setError(field, localized || messages[name]?.valueMissing || out.fields[name]);
         }
         throw new Error(res.status === 422 ? msg.checkFields : res.status === 429 ? msg.tooMany : "");
       }

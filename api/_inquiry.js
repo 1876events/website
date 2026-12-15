@@ -13,11 +13,13 @@
 //   INQUIRY_TO            optional; defaults to site.email in src/content.mjs
 //   TURNSTILE_SECRET_KEY  optional; enables the Cloudflare Turnstile check
 //   CRM_WEBHOOK_URL       optional; each inquiry is also POSTed here as JSON
+//   CRM_WEBHOOK_SECRET    required when CRM_WEBHOOK_URL is set
 //   INQUIRY_DRY_RUN=1     log inquiries instead of emailing (local testing)
 
+import { randomUUID } from "node:crypto";
 import { site, rooms, eventTypes } from "../src/content.mjs";
 
-const MAX = { name: 120, email: 200, company: 160, phone: 40, guests: 6, message: 5000, page: 200 };
+const MAX = { name: 120, email: 200, company: 160, phone: 40, message: 5000, page: 200 };
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
 const RATE = { max: 5, windowMs: 10 * 60 * 1000 };
 const DUPLICATE_MS = 10 * 60 * 1000;
@@ -90,26 +92,34 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
   if (limited(ip || "unknown")) return fail(429, `Too many inquiries in a short time. Please wait a few minutes, or email ${site.email}.`);
 
   const roomNames = rooms.map((r) => r.formValue);
+  const submittedDate = String(body.eventDate || "");
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(submittedDate) ? new Date(`${submittedDate}T00:00:00.000Z`) : null;
+  const eventDate = parsedDate && !Number.isNaN(parsedDate.valueOf()) && parsedDate.toISOString().slice(0, 10) === submittedDate
+    ? submittedDate : null;
+  const dateUndecided = !eventDate && (body.dateUndecided === true || body.dateUndecided === "yes");
+  const guests = String(body.guests ?? "").trim();
+  const guestCount = /^\d{1,6}$/.test(guests) && Number(guests) >= 1 && Number(guests) <= 10000 ? Number(guests) : null;
   const data = {
     name: clean(body.name, MAX.name),
     email: clean(body.email, MAX.email),
     company: clean(body.company, MAX.company),
     phone: clean(body.phone, MAX.phone),
-    eventDate: /^\d{4}-\d{2}-\d{2}$/.test(String(body.eventDate || "")) ? String(body.eventDate) : "",
-    guests: /^\d{1,6}$/.test(String(body.guests || "").trim()) ? String(body.guests).trim() : "",
+    eventDate: eventDate || (dateUndecided ? "Not decided yet" : ""),
+    guests: guestCount === null ? "" : String(guestCount),
     space: roomNames.includes(body.space) ? body.space : "Not sure yet",
     eventType: eventTypes.includes(body.eventType) ? body.eventType : "",
     message: clean(body.message, MAX.message, { multiline: true }),
     page: clean(body.page, MAX.page),
     language: lang === "fr" ? "French (reply in French)" : "",
   };
-  if (!data.eventDate) data.eventDate = body.dateUndecided ? "Not decided yet" : "";
   const utm = Object.fromEntries(UTM.map((k) => [k, clean(body[k], 100)]).filter(([, v]) => v));
 
   const fields = {};
   if (!data.name) fields.name = "Enter your name.";
   if (!data.email) fields.email = "Enter your email so we can reply.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) fields.email = "Enter an email address like name@example.com.";
+  if (submittedDate && !eventDate) fields.eventDate = "Enter a valid event date.";
+  if (guests && guestCount === null) fields.guests = "Enter a guest count from 1 to 10,000.";
   if (Object.keys(fields).length) return fail(422, "Please check the highlighted fields.", fields);
 
   if (env.TURNSTILE_SECRET_KEY) {
@@ -146,7 +156,7 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
   const html = `<table cellpadding="6" style="border-collapse:collapse;font:15px/1.5 Arial,sans-serif;color:#262d32">${rows
     .map(([l, v]) => `<tr><td style="vertical-align:top;color:#6f706c;white-space:nowrap">${escHtml(l)}</td><td style="white-space:pre-wrap">${escHtml(v)}</td></tr>`)
     .join("")}</table>`;
-  const lead = { ...data, ...utm, receivedAt: new Date().toISOString() };
+  const receivedAt = new Date().toISOString();
 
   if (dryRun) {
     console.log(`\n[inquiry: dry run, not sent]\nSubject: ${subject}\n${text}\n`);
@@ -160,8 +170,8 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
       email: data.email,
       company: data.company,
       phone: data.phone,
-      eventDate: /^\d{4}-\d{2}-\d{2}$/.test(data.eventDate) ? data.eventDate : "",
-      dateFlexible: Boolean(body.dateUndecided),
+      eventDate: eventDate || "",
+      dateFlexible: dateUndecided,
       guests: data.guests,
       room: data.space,
       eventType: data.eventType,
@@ -169,7 +179,7 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
       language: lang,
       page: data.page,
       ...utm,
-      receivedAt: lead.receivedAt,
+      receivedAt,
       ...(env.SHEETS_SECRET && { secret: env.SHEETS_SECRET }),
     };
     try {
@@ -208,17 +218,29 @@ export async function handleInquiry({ method, body, ip = "", json = true, env = 
   }
 
   // Optional CRM hand-off. A failure here doesn't fail the inquiry, which was already delivered.
-  if (env.CRM_WEBHOOK_URL) {
+  if (env.CRM_WEBHOOK_URL && env.CRM_WEBHOOK_SECRET) {
+    const submissionId = randomUUID();
     try {
-      await fetchImpl(env.CRM_WEBHOOK_URL, {
+      const response = await fetchImpl(env.CRM_WEBHOOK_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(lead),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.CRM_WEBHOOK_SECRET}` },
+        body: JSON.stringify({
+          submissionId, receivedAt, language: lang, eventDate, dateUndecided, guestCount,
+          name: data.name, email: data.email, company: data.company, phone: data.phone,
+          preferredRoom: data.space === "Not sure yet" ? null : data.space,
+          eventType: data.eventType, message: data.message, sourcePage: data.page,
+          utmSource: utm.utm_source, utmMedium: utm.utm_medium, utmCampaign: utm.utm_campaign,
+          utmTerm: utm.utm_term, utmContent: utm.utm_content,
+        }),
+        redirect: "error",
         signal: AbortSignal.timeout(4000),
       });
-    } catch (err) {
-      console.error("Inquiry form: CRM webhook failed.", err);
+      if (!response.ok) console.error(`Inquiry form: CRM webhook returned ${response.status} for ${submissionId}.`);
+    } catch {
+      console.error(`Inquiry form: CRM webhook delivery failed for ${submissionId}.`);
     }
+  } else if (env.CRM_WEBHOOK_URL) {
+    console.error("Inquiry form: CRM_WEBHOOK_SECRET is required when CRM_WEBHOOK_URL is set.");
   }
 
   return reply(200, { ok: true });

@@ -60,7 +60,7 @@ export const site = {
 
   // Leave IDs empty until the accounts exist. Nothing loads while they are empty.
   analytics: {
-    ga4Id: "", // e.g. "G-XXXXXXXXXX"
+    ga4Id: "G-XVGEXDVGLX",
     googleSiteVerification: "", // Search Console HTML-tag method (DNS verification needs nothing here)
     adsId: "", // Google Ads, e.g. "AW-123456789"
     adsLeadLabel: "", // conversion label for a successful inquiry
