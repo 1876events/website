@@ -965,6 +965,272 @@ ${relatedSection(t, [
 ${contactSection(ctx, t)}`;
 };
 
+// TV display (/tv/) ---------------------------------------------------------
+// A full-screen promo loop for the venue's TV: English only, not indexed, no
+// analytics, no menus or forms. Drawn on a fixed 1920×1080 stage that is scaled
+// to fit any screen. Copy comes from content.mjs, so it always matches the site.
+
+const TV_SECONDS = 30;
+
+const tvPhoto = (t, { file, alt, pos }, cls = "") => {
+  const meta = PHOTOS[file];
+  if (!meta) return `<div class="tv-photo tv-photo--empty ${cls}"></div>`;
+  const set = (ext) => meta.widths.map((w) => `${photoUrl(file, w)}.${ext} ${w}w`).join(", ");
+  return `<div class="tv-photo ${cls}"><picture><source type="image/webp" srcset="${set("webp")}" sizes="100vw"><img src="${photoUrl(file, meta.widths.at(-1))}.jpg" srcset="${set("jpg")}" sizes="100vw" alt="${t.attr(alt)}" width="${meta.width}" height="${meta.height}"${pos ? ` style="object-position:${esc(pos)}"` : ""} decoding="async"></picture></div>`;
+};
+
+const tvPage = (ctx, t) => {
+  const { site, rooms, referral, ratesIntro, savings, value, images } = ctx;
+  const img = (file) => [...images.hero, ...rooms.map((r) => r.image)].find((x) => x.file === file);
+  const domain = site.domain.replace(/^https?:\/\/(www\.)?/, "");
+  const slides = [
+    // 1. Referral program
+    `<section class="tv-slide tv-split" aria-labelledby="tv-s1">
+      <div class="tv-split__text">
+        <p class="tv-eyebrow" data-in>${t(referral.title)}</p>
+        <h2 class="tv-title" id="tv-s1" data-in>${t(referral.headline)}</h2>
+        <p class="tv-lead" data-in>${t(referral.intro)}</p>
+        <p class="tv-fine" data-in>${t(referral.fine)}</p>
+      </div>
+      <div class="tv-split__media">
+        ${tvPhoto(t, img("banquet-table-setting"))}
+        <div class="tv-badge" data-in><span class="tv-badge__num">${t(referral.amount)}</span><span class="tv-badge__label">${t(referral.label)}</span></div>
+      </div>
+    </section>`,
+    // 2. Flexible pricing
+    `<section class="tv-slide tv-full" aria-labelledby="tv-s2">
+      ${tvPhoto(t, img("1876-events-entrance"))}
+      <div class="tv-full__text">
+        <h2 class="tv-title" id="tv-s2" data-in>${t(ratesIntro.title)}</h2>
+        <p class="tv-from" data-in><span class="tv-from__label">${t("Meeting rooms from")}</span><span class="tv-from__num">${t(site.pricing.fromAmount)}<span class="tv-from__unit">${t(site.pricing.unit)}</span></span><span class="tv-from__sub">${t(site.pricing.appliesTo)}</span></p>
+        <p class="tv-lead" data-in>${t(ratesIntro.preferred)}</p>
+        <p class="tv-fine" data-in>${t(ratesIntro.taxes)}</p>
+      </div>
+    </section>`,
+    // 3. More ways to save
+    `<section class="tv-slide tv-dark" aria-labelledby="tv-s3">
+      <h2 class="tv-title" id="tv-s3" data-in>${t(savings.title)}</h2>
+      <ol class="tv-save">${savings.items
+        .map((x, i) => `<li data-in><span class="tv-save__num">${String(i + 1).padStart(2, "0")}</span><h3>${t(x.title)}</h3><p>${t(x.text)}</p></li>`)
+        .join("")}</ol>
+      <p class="tv-closing" data-in>${t(savings.closing)}</p>
+      <p class="tv-fine" data-in>${t(savings.fine)}</p>
+    </section>`,
+    // 4. Spaces
+    `<section class="tv-slide tv-rooms" aria-labelledby="tv-s4">
+      <h2 class="tv-title" id="tv-s4" data-in>${t("Three spaces. One address.")}</h2>
+      <ul class="tv-rooms__list">${rooms
+        .map(
+          (r) => `<li data-in>${tvPhoto(t, r.image)}<h3>${t(r.name)}</h3><p class="tv-rooms__meta">${sqft(t, r.sqft)}</p><p class="tv-rooms__price">${t(r.pricing)}</p></li>`
+        )
+        .join("")}</ul>
+      <p class="tv-fine" data-in>${t(ratesIntro.taxes)}</p>
+    </section>`,
+    // 5–7. One slide per room
+    ...rooms.map(
+      (r) => `<section class="tv-slide tv-room" aria-labelledby="tv-room-${r.id}">
+      <div class="tv-room__media">${tvPhoto(t, r.image)}</div>
+      <div class="tv-room__text">
+        <p class="tv-eyebrow" data-in>${sqft(t, r.sqft)}${r.sections ? ` &middot; ${t("divides into {n} sections", { n: r.sections.length })}` : ""}</p>
+        <h2 class="tv-title" id="tv-room-${r.id}" data-in>${t(r.name)}</h2>
+        <p class="tv-room__summary" data-in>${t(r.summary)}</p>
+        <div class="tv-room__cols" data-in>
+          <div><h3>${t(r.usesLabel)}</h3><ul>${r.uses.map((u) => `<li>${t(u)}</li>`).join("")}</ul></div>
+          <div><h3>${t("Layouts")}</h3><ul>${r.layouts.map((u) => `<li>${t(u)}</li>`).join("")}</ul></div>
+        </div>
+        <table class="tv-rates" data-in><tbody>${r.rates
+          .map((x) => `<tr><th>${t(x.label)}<span>${t(x.detail)}</span></th><td>${money(t, x.amount)}${x.unit ? `<span>${t(x.unit)}</span>` : ""}</td></tr>`)
+          .join("")}</tbody></table>
+        <p class="tv-fine" data-in>${t(ratesIntro.taxes)}</p>
+      </div>
+    </section>`
+    ),
+    // 8. More value
+    `<section class="tv-slide tv-split tv-split--flip" aria-labelledby="tv-s5">
+      <div class="tv-split__media">${tvPhoto(t, img("classroom-training-setup"))}</div>
+      <div class="tv-split__text">
+        <h2 class="tv-title" id="tv-s5" data-in>${t(value.title)}</h2>
+        <ul class="tv-value">${value.items.map((x) => `<li data-in>${icon(x.icon)}<span>${t(x.text)}</span></li>`).join("")}</ul>
+        <p class="tv-cta" data-in>${t(savings.cta)}<span>${esc(domain)}</span></p>
+      </div>
+    </section>`,
+  ];
+
+  return `<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(site.name)} | TV</title>
+<meta name="description" content="In-venue promotional display.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Hanken Grotesk"; font-weight: 400 600; font-display: block; src: url(/fonts/hanken-grotesk-latin.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 300 500; font-display: block; src: url(/fonts/newsreader-latin.woff2) format("woff2"); }
+:root {
+  --graphite: #262d32; --deep: #1b2024; --gold: #c59b47; --gold-text: #8a6a2c;
+  --cream: #f5f2ea; --paper: #faf9f6; --ink: #262d32; --muted: #656660;
+  --line: rgba(38, 45, 50, 0.13); --on-dark: #faf9f6; --on-dark-muted: rgba(250, 249, 246, 0.72); --on-dark-line: rgba(250, 249, 246, 0.18);
+  --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --s: 1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--deep); cursor: none; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+ol, ul { list-style: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); transform: translate(-50%, -50%) scale(var(--s)); }
+
+.tv-slide { position: absolute; inset: 0 0 112px; opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s 1.2s; }
+.tv-slide.is-on { opacity: 1; visibility: visible; transition: opacity 1.2s ease; z-index: 1; }
+[data-in] { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease), transform 1.2s var(--ease); }
+.is-on [data-in] { opacity: 1; transform: none; }
+${Array.from({ length: 8 }, (_, i) => `.is-on [data-in]:nth-child(${i + 1}) { transition-delay: ${0.35 + i * 0.15}s; }`).join("\n")}
+
+.tv-photo { position: absolute; inset: 0; overflow: hidden; background: var(--graphite); }
+.tv-photo img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.0); transition: transform ${TV_SECONDS + 2}s linear; }
+.is-on .tv-photo img { transform: scale(1.07); }
+
+.tv-eyebrow { font-size: 22px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-text); }
+.tv-title { font-family: var(--serif); font-weight: 300; font-size: 108px; line-height: 1.02; letter-spacing: -0.02em; }
+.tv-eyebrow + .tv-title { margin-top: 28px; }
+.tv-lead { margin-top: 40px; font-size: 34px; line-height: 1.45; max-width: 30em; }
+.tv-fine { margin-top: 28px; font-size: 22px; line-height: 1.45; color: var(--muted); max-width: 44em; }
+
+/* Split: text + photo */
+.tv-split { display: grid; grid-template-columns: 1040px 1fr; }
+.tv-split--flip { grid-template-columns: 1fr 1040px; }
+.tv-split__text { display: flex; flex-direction: column; justify-content: center; padding: 0 100px 0 120px; background: var(--cream); }
+.tv-split--flip .tv-split__text { padding: 0 120px 0 100px; background: var(--paper); }
+.tv-split__media { position: relative; }
+.tv-badge { position: absolute; left: -90px; bottom: 90px; z-index: 2; display: flex; flex-direction: column; width: 500px; padding: 44px 52px 48px; background: var(--paper); border-top: 6px solid var(--gold); box-shadow: 0 30px 80px rgba(27, 32, 36, 0.3); }
+.tv-badge__num { font-family: var(--serif); font-weight: 300; font-size: 220px; line-height: 0.9; color: var(--gold-text); letter-spacing: -0.03em; }
+.tv-badge__label { margin-top: 18px; font-size: 28px; font-weight: 500; line-height: 1.35; }
+
+/* Full-bleed photo */
+.tv-full .tv-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(27, 32, 36, 0.92) 0%, rgba(27, 32, 36, 0.75) 45%, rgba(27, 32, 36, 0.1) 80%); }
+.tv-full__text { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 0 120px; max-width: 1180px; color: var(--on-dark); }
+.tv-full .tv-fine { color: var(--on-dark-muted); }
+.tv-from { display: flex; flex-direction: column; margin-top: 48px; padding-top: 32px; border-top: 2px solid var(--gold); }
+.tv-from__label { font-size: 28px; color: var(--on-dark-muted); }
+.tv-from__num { margin-top: 12px; font-family: var(--serif); font-weight: 300; font-size: 190px; line-height: 1.1; color: var(--gold); letter-spacing: -0.03em; }
+.tv-from__unit { margin-left: 8px; font-size: 56px; letter-spacing: 0; color: var(--on-dark); }
+.tv-from__sub { font-size: 26px; color: var(--on-dark-muted); }
+
+/* Dark: more ways to save */
+.tv-dark { padding: 120px 120px 0; background: var(--graphite); color: var(--on-dark); }
+.tv-dark .tv-fine { color: var(--on-dark-muted); }
+.tv-save { display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px; margin-top: 80px; }
+.tv-save li { padding-top: 28px; border-top: 1px solid var(--on-dark-line); }
+.tv-save__num { font-family: var(--serif); font-size: 30px; color: var(--gold); }
+.tv-save h3 { margin-top: 18px; font-family: var(--serif); font-weight: 350; font-size: 44px; line-height: 1.15; }
+.tv-save p { margin-top: 18px; font-size: 25px; line-height: 1.45; color: var(--on-dark-muted); }
+.tv-closing { margin-top: 80px; padding-top: 40px; border-top: 2px solid var(--gold); font-family: var(--serif); font-weight: 300; font-size: 48px; line-height: 1.25; max-width: 30em; }
+
+/* Rooms */
+.tv-rooms { padding: 100px 120px 0; background: var(--paper); }
+.tv-rooms__list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 64px; }
+.tv-rooms__list .tv-photo { position: relative; height: 380px; }
+.tv-rooms__list h3 { margin-top: 32px; font-family: var(--serif); font-weight: 350; font-size: 50px; line-height: 1.1; }
+.tv-rooms__meta { margin-top: 10px; font-size: 24px; color: var(--muted); }
+.tv-rooms__price { margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--gold); font-size: 28px; font-weight: 500; }
+
+/* Room detail */
+.tv-room { display: grid; grid-template-columns: 860px 1fr; }
+.tv-room__media { position: relative; }
+.tv-room__text { display: flex; flex-direction: column; justify-content: center; padding: 0 120px 0 100px; background: var(--paper); }
+.tv-room .tv-title { font-size: 84px; }
+.tv-room .tv-eyebrow + .tv-title { margin-top: 20px; }
+.tv-room__summary { margin-top: 20px; font-size: 30px; line-height: 1.4; max-width: 28em; }
+.tv-room__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; }
+.tv-room__cols h3 { padding-bottom: 12px; border-bottom: 2px solid var(--gold); font-size: 20px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-text); }
+.tv-room__cols li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 25px; }
+.tv-rates { width: 100%; margin-top: 32px; border-collapse: collapse; border-top: 1px solid var(--ink); }
+.tv-rates th, .tv-rates td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.tv-rates th { text-align: left; font-size: 28px; font-weight: 500; }
+.tv-rates th span { margin-left: 16px; font-size: 22px; font-weight: 400; color: var(--muted); }
+.tv-rates td { text-align: right; font-family: var(--serif); font-size: 46px; color: var(--gold-text); white-space: nowrap; }
+.tv-rates td span { margin-left: 4px; font-family: var(--sans); font-size: 22px; color: var(--muted); }
+.tv-room .tv-fine { margin-top: 18px; }
+
+/* Value list */
+.tv-split--flip .tv-title { font-size: 88px; }
+.tv-value { margin-top: 40px; border-top: 1px solid var(--line); }
+.tv-value li { display: flex; align-items: center; gap: 28px; padding: 17px 0; border-bottom: 1px solid var(--line); font-size: 30px; font-weight: 500; }
+.tv-value .icon { flex: none; width: 48px; height: 48px; color: var(--gold-text); }
+.tv-cta { display: flex; flex-direction: column; margin-top: 36px; font-size: 28px; color: var(--muted); }
+.tv-cta span { margin-top: 4px; font-family: var(--serif); font-size: 50px; color: var(--ink); }
+
+/* Footer bar, on every slide */
+.tv-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 28px; height: 112px; padding: 0 120px; background: var(--deep); color: var(--on-dark); }
+.tv-bar img { width: 68px; height: 68px; border-radius: 50%; }
+.tv-bar__name { font-family: var(--serif); font-size: 27px; white-space: nowrap; }
+.tv-bar__contact { margin-left: auto; font-size: 22px; white-space: nowrap; color: var(--on-dark-muted); }
+.tv-bar__contact b { font-weight: 600; color: var(--on-dark); }
+.tv-dots { display: flex; gap: 8px; margin-left: 40px; }
+.tv-dots span { position: relative; width: 30px; height: 4px; overflow: hidden; background: var(--on-dark-line); }
+.tv-dots span::after { content: ""; position: absolute; inset: 0; background: var(--gold); transform: scaleX(0); transform-origin: left; }
+.tv-dots span.is-done::after { transform: scaleX(1); }
+.tv-dots span.is-on::after { animation: tv-fill var(--dur, ${TV_SECONDS}s) linear forwards; }
+@keyframes tv-fill { to { transform: scaleX(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-in], .tv-photo img { transition: none !important; transform: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <h1 class="sr-only">${esc(site.name)}</h1>
+  ${slides.map((s, i) => (i === 0 ? s.replace('class="tv-slide', 'class="tv-slide is-on') : s)).join("\n  ")}
+  <footer class="tv-bar">
+    <img src="/images/logo.png" alt="" width="68" height="68">
+    <span class="tv-bar__name">${esc(site.name)}</span>
+    <span class="tv-bar__contact"><b>${esc(domain)}</b> &middot; ${esc(site.email)} &middot; ${t(site.address.street)}, ${t(site.address.city)}</span>
+    <span class="tv-dots" aria-hidden="true">${slides.map((_, i) => `<span${i === 0 ? ' class="is-on"' : ""}></span>`).join("")}</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const SECONDS = ${TV_SECONDS};
+  const stage = document.getElementById("stage");
+  const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
+  fit();
+  addEventListener("resize", fit);
+
+  const slides = [...document.querySelectorAll(".tv-slide")];
+  const dots = [...document.querySelectorAll(".tv-dots span")];
+  const started = Date.now();
+  let i = 0, timer;
+  const show = (n) => {
+    i = (n + slides.length) % slides.length;
+    // Back at the first slide after an hour: reload to pick up site changes.
+    if (i === 0 && Date.now() - started > 3600e3) return location.reload();
+    slides.forEach((s, k) => s.classList.toggle("is-on", k === i));
+    dots.forEach((d, k) => { d.className = k < i ? "is-done" : ""; });
+    void dots[i].offsetWidth; // restart the progress animation
+    dots[i].className = "is-on";
+    clearTimeout(timer);
+    timer = setTimeout(() => show(i + 1), SECONDS * 1000);
+  };
+  show(0);
+  // Remote or keyboard: arrows to step through, Enter to reload.
+  addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") show(i + 1);
+    if (e.key === "ArrowLeft") show(i - 1);
+    if (e.key === "Enter") location.reload();
+  });
+  // Keep the screen awake where the browser allows it.
+  const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
+  wake();
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
+})();
+</script>
+</body>
+</html>`;
+};
+
 // Simple pages ------------------------------------------------------------
 
 const messageBody = (title, text, links) => `
@@ -1075,6 +1341,9 @@ export function renderSite(content, photos = {}, dictionaries = {}) {
       ),
     }),
   });
+
+  // In-venue TV display: English only, not indexed.
+  pages.push({ path: "/tv/", locale: "en", indexable: false, html: tvPage(ctx, translators.en) });
 
   return { pages, missing: Object.fromEntries(LOCALES.map((l) => [l, [...translators[l].missing]])) };
 }
