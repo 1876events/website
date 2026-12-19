@@ -4,6 +4,7 @@
 // src/translator.mjs); French text lives in src/i18n/fr.mjs.
 // `renderSite()` returns [{ path, html, indexable, locale }].
 
+import { createHash } from "node:crypto";
 import { plan } from "./plan.mjs";
 import { createTranslator } from "./translator.mjs";
 
@@ -966,20 +967,26 @@ ${contactSection(ctx, t)}`;
 };
 
 // TV display (/tv/) ---------------------------------------------------------
-// A full-screen promo loop for the venue's TV: English only, not indexed, no
-// analytics, no menus or forms. Drawn on a fixed 1920×1080 stage that is scaled
-// to fit any screen. Copy comes from content.mjs, so it always matches the site.
+// Two parts:
+//  - tvSource(): the slide artwork, laid out on a fixed 1920×1080 stage with copy
+//    from content.mjs. It is never deployed. `npm run tv` screenshots each slide
+//    into public/tv/slides/ (1080p and 4K JPEGs) and records them in
+//    src/tv-slides.json.
+//  - tvPlayer(): the page the venue's TV actually opens. It shows those images
+//    full screen, in a loop. It is plain ES5 with no grid, flexbox or modern CSS,
+//    so older LG webOS signage browsers can run it. English only, not indexed.
+// `npm run check` fails if the slide images are older than the copy they show.
 
-const TV_SECONDS = 30;
+const TV_SECONDS = 12;
 
 const tvPhoto = (t, { file, alt, pos }, cls = "") => {
   const meta = PHOTOS[file];
   if (!meta) return `<div class="tv-photo tv-photo--empty ${cls}"></div>`;
   const set = (ext) => meta.widths.map((w) => `${photoUrl(file, w)}.${ext} ${w}w`).join(", ");
-  return `<div class="tv-photo ${cls}"><picture><source type="image/webp" srcset="${set("webp")}" sizes="100vw"><img src="${photoUrl(file, meta.widths.at(-1))}.jpg" srcset="${set("jpg")}" sizes="100vw" alt="${t.attr(alt)}" width="${meta.width}" height="${meta.height}"${pos ? ` style="object-position:${esc(pos)}"` : ""} decoding="async"></picture></div>`;
+  return `<div class="tv-photo ${cls}"><picture><source type="image/webp" srcset="${set("webp")}" sizes="100vw"><img src="${photoUrl(file, meta.widths.at(-1))}.jpg" srcset="${set("jpg")}" sizes="100vw" alt="${t.attr(alt)}" width="${meta.width}" height="${meta.height}"${pos ? ` style="object-position:${esc(pos)}"` : ""}></picture></div>`;
 };
 
-const tvPage = (ctx, t) => {
+const tvSource = (ctx, t) => {
   const { site, rooms, referral, ratesIntro, savings, value, images } = ctx;
   const img = (file) => [...images.hero, ...rooms.map((r) => r.image)].find((x) => x.file === file);
   const domain = site.domain.replace(/^https?:\/\/(www\.)?/, "");
@@ -987,61 +994,61 @@ const tvPage = (ctx, t) => {
     // 1. Referral program
     `<section class="tv-slide tv-split" aria-labelledby="tv-s1">
       <div class="tv-split__text">
-        <p class="tv-eyebrow" data-in>${t(referral.title)}</p>
-        <h2 class="tv-title" id="tv-s1" data-in>${t(referral.headline)}</h2>
-        <p class="tv-lead" data-in>${t(referral.intro)}</p>
-        <p class="tv-fine" data-in>${t(referral.fine)}</p>
+        <p class="tv-eyebrow">${t(referral.title)}</p>
+        <h2 class="tv-title" id="tv-s1">${t(referral.headline)}</h2>
+        <p class="tv-lead">${t(referral.intro)}</p>
+        <p class="tv-fine">${t(referral.fine)}</p>
       </div>
       <div class="tv-split__media">
         ${tvPhoto(t, img("banquet-table-setting"))}
-        <div class="tv-badge" data-in><span class="tv-badge__num">${t(referral.amount)}</span><span class="tv-badge__label">${t(referral.label)}</span></div>
+        <div class="tv-badge"><span class="tv-badge__num">${t(referral.amount)}</span><span class="tv-badge__label">${t(referral.label)}</span></div>
       </div>
     </section>`,
     // 2. Flexible pricing
     `<section class="tv-slide tv-full" aria-labelledby="tv-s2">
       ${tvPhoto(t, img("1876-events-entrance"))}
       <div class="tv-full__text">
-        <h2 class="tv-title" id="tv-s2" data-in>${t(ratesIntro.title)}</h2>
-        <p class="tv-from" data-in><span class="tv-from__label">${t("Meeting rooms from")}</span><span class="tv-from__num">${t(site.pricing.fromAmount)}<span class="tv-from__unit">${t(site.pricing.unit)}</span></span><span class="tv-from__sub">${t(site.pricing.appliesTo)}</span></p>
-        <p class="tv-lead" data-in>${t(ratesIntro.preferred)}</p>
-        <p class="tv-fine" data-in>${t(ratesIntro.taxes)}</p>
+        <h2 class="tv-title" id="tv-s2">${t(ratesIntro.title)}</h2>
+        <p class="tv-from"><span class="tv-from__label">${t("Meeting rooms from")}</span><span class="tv-from__num">${t(site.pricing.fromAmount)}<span class="tv-from__unit">${t(site.pricing.unit)}</span></span><span class="tv-from__sub">${t(site.pricing.appliesTo)}</span></p>
+        <p class="tv-lead">${t(ratesIntro.preferred)}</p>
+        <p class="tv-fine">${t(ratesIntro.taxes)}</p>
       </div>
     </section>`,
     // 3. More ways to save
     `<section class="tv-slide tv-dark" aria-labelledby="tv-s3">
-      <h2 class="tv-title" id="tv-s3" data-in>${t(savings.title)}</h2>
+      <h2 class="tv-title" id="tv-s3">${t(savings.title)}</h2>
       <ol class="tv-save">${savings.items
-        .map((x, i) => `<li data-in><span class="tv-save__num">${String(i + 1).padStart(2, "0")}</span><h3>${t(x.title)}</h3><p>${t(x.text)}</p></li>`)
+        .map((x, i) => `<li><span class="tv-save__num">${String(i + 1).padStart(2, "0")}</span><h3>${t(x.title)}</h3><p>${t(x.text)}</p></li>`)
         .join("")}</ol>
-      <p class="tv-closing" data-in>${t(savings.closing)}</p>
-      <p class="tv-fine" data-in>${t(savings.fine)}</p>
+      <p class="tv-closing">${t(savings.closing)}</p>
+      <p class="tv-fine">${t(savings.fine)}</p>
     </section>`,
     // 4. Spaces
     `<section class="tv-slide tv-rooms" aria-labelledby="tv-s4">
-      <h2 class="tv-title" id="tv-s4" data-in>${t("Three spaces. One address.")}</h2>
+      <h2 class="tv-title" id="tv-s4">${t("Three spaces. One address.")}</h2>
       <ul class="tv-rooms__list">${rooms
         .map(
-          (r) => `<li data-in>${tvPhoto(t, r.image)}<h3>${t(r.name)}</h3><p class="tv-rooms__meta">${sqft(t, r.sqft)}</p><p class="tv-rooms__price">${t(r.pricing)}</p></li>`
+          (r) => `<li>${tvPhoto(t, r.image)}<h3>${t(r.name)}</h3><p class="tv-rooms__meta">${sqft(t, r.sqft)}</p><p class="tv-rooms__price">${t(r.pricing)}</p></li>`
         )
         .join("")}</ul>
-      <p class="tv-fine" data-in>${t(ratesIntro.taxes)}</p>
+      <p class="tv-fine">${t(ratesIntro.taxes)}</p>
     </section>`,
     // 5–7. One slide per room
     ...rooms.map(
       (r) => `<section class="tv-slide tv-room" aria-labelledby="tv-room-${r.id}">
       <div class="tv-room__media">${tvPhoto(t, r.image)}</div>
       <div class="tv-room__text">
-        <p class="tv-eyebrow" data-in>${sqft(t, r.sqft)}${r.sections ? ` &middot; ${t("divides into {n} sections", { n: r.sections.length })}` : ""}</p>
-        <h2 class="tv-title" id="tv-room-${r.id}" data-in>${t(r.name)}</h2>
-        <p class="tv-room__summary" data-in>${t(r.summary)}</p>
-        <div class="tv-room__cols" data-in>
+        <p class="tv-eyebrow">${sqft(t, r.sqft)}${r.sections ? ` &middot; ${t("divides into {n} sections", { n: r.sections.length })}` : ""}</p>
+        <h2 class="tv-title" id="tv-room-${r.id}">${t(r.name)}</h2>
+        <p class="tv-room__summary">${t(r.summary)}</p>
+        <div class="tv-room__cols">
           <div><h3>${t(r.usesLabel)}</h3><ul>${r.uses.map((u) => `<li>${t(u)}</li>`).join("")}</ul></div>
           <div><h3>${t("Layouts")}</h3><ul>${r.layouts.map((u) => `<li>${t(u)}</li>`).join("")}</ul></div>
         </div>
-        <table class="tv-rates" data-in><tbody>${r.rates
+        <table class="tv-rates"><tbody>${r.rates
           .map((x) => `<tr><th>${t(x.label)}<span>${t(x.detail)}</span></th><td>${money(t, x.amount)}${x.unit ? `<span>${t(x.unit)}</span>` : ""}</td></tr>`)
           .join("")}</tbody></table>
-        <p class="tv-fine" data-in>${t(ratesIntro.taxes)}</p>
+        <p class="tv-fine">${t(ratesIntro.taxes)}</p>
       </div>
     </section>`
     ),
@@ -1049,9 +1056,9 @@ const tvPage = (ctx, t) => {
     `<section class="tv-slide tv-split tv-split--flip" aria-labelledby="tv-s5">
       <div class="tv-split__media">${tvPhoto(t, img("classroom-training-setup"))}</div>
       <div class="tv-split__text">
-        <h2 class="tv-title" id="tv-s5" data-in>${t(value.title)}</h2>
-        <ul class="tv-value">${value.items.map((x) => `<li data-in>${icon(x.icon)}<span>${t(x.text)}</span></li>`).join("")}</ul>
-        <p class="tv-cta" data-in>${t(savings.cta)}<span>${esc(domain)}</span></p>
+        <h2 class="tv-title" id="tv-s5">${t(value.title)}</h2>
+        <ul class="tv-value">${value.items.map((x) => `<li>${icon(x.icon)}<span>${t(x.text)}</span></li>`).join("")}</ul>
+        <p class="tv-cta">${t(savings.cta)}<span>${esc(domain)}</span></p>
       </div>
     </section>`,
   ];
@@ -1061,10 +1068,7 @@ const tvPage = (ctx, t) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(site.name)} | TV</title>
-<meta name="description" content="In-venue promotional display.">
-<meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>TV slide artwork</title>
 <style>
 @font-face { font-family: "Hanken Grotesk"; font-weight: 400 600; font-display: block; src: url(/fonts/hanken-grotesk-latin.woff2) format("woff2"); }
 @font-face { font-family: "Newsreader"; font-weight: 300 500; font-display: block; src: url(/fonts/newsreader-latin.woff2) format("woff2"); }
@@ -1073,24 +1077,22 @@ const tvPage = (ctx, t) => {
   --cream: #f5f2ea; --paper: #faf9f6; --ink: #262d32; --muted: #656660;
   --line: rgba(38, 45, 50, 0.13); --on-dark: #faf9f6; --on-dark-muted: rgba(250, 249, 246, 0.72); --on-dark-line: rgba(250, 249, 246, 0.18);
   --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --s: 1;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; background: var(--deep); cursor: none; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--deep); }
 body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
 ol, ul { list-style: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); transform: translate(-50%, -50%) scale(var(--s)); }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
 
-.tv-slide { position: absolute; inset: 0 0 112px; opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s 1.2s; }
-.tv-slide.is-on { opacity: 1; visibility: visible; transition: opacity 1.2s ease; z-index: 1; }
-[data-in] { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease), transform 1.2s var(--ease); }
-.is-on [data-in] { opacity: 1; transform: none; }
-${Array.from({ length: 8 }, (_, i) => `.is-on [data-in]:nth-child(${i + 1}) { transition-delay: ${0.35 + i * 0.15}s; }`).join("\n")}
+/* One slide is drawn at a time; npm run tv screenshots each. The footer bar
+   sits in the bottom 128px, its content raised to stay inside the 5% title-safe
+   area that commercial displays may crop. */
+.tv-slide { position: absolute; inset: 0 0 128px; visibility: hidden; }
+.tv-slide.is-on { visibility: visible; z-index: 1; }
 
 .tv-photo { position: absolute; inset: 0; overflow: hidden; background: var(--graphite); }
-.tv-photo img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.0); transition: transform ${TV_SECONDS + 2}s linear; }
-.is-on .tv-photo img { transform: scale(1.07); }
+.tv-photo img { width: 100%; height: 100%; object-fit: cover; }
 
 .tv-eyebrow { font-size: 22px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-text); }
 .tv-title { font-family: var(--serif); font-weight: 300; font-size: 108px; line-height: 1.02; letter-spacing: -0.02em; }
@@ -1119,14 +1121,14 @@ ${Array.from({ length: 8 }, (_, i) => `.is-on [data-in]:nth-child(${i + 1}) { tr
 .tv-from__sub { font-size: 26px; color: var(--on-dark-muted); }
 
 /* Dark: more ways to save */
-.tv-dark { padding: 120px 120px 0; background: var(--graphite); color: var(--on-dark); }
+.tv-dark { padding: 104px 120px 0; background: var(--graphite); color: var(--on-dark); }
 .tv-dark .tv-fine { color: var(--on-dark-muted); }
-.tv-save { display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px; margin-top: 80px; }
+.tv-save { display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px; margin-top: 64px; }
 .tv-save li { padding-top: 28px; border-top: 1px solid var(--on-dark-line); }
 .tv-save__num { font-family: var(--serif); font-size: 30px; color: var(--gold); }
 .tv-save h3 { margin-top: 18px; font-family: var(--serif); font-weight: 350; font-size: 44px; line-height: 1.15; }
 .tv-save p { margin-top: 18px; font-size: 25px; line-height: 1.45; color: var(--on-dark-muted); }
-.tv-closing { margin-top: 80px; padding-top: 40px; border-top: 2px solid var(--gold); font-family: var(--serif); font-weight: 300; font-size: 48px; line-height: 1.25; max-width: 30em; }
+.tv-closing { margin-top: 56px; padding-top: 36px; border-top: 2px solid var(--gold); font-family: var(--serif); font-weight: 300; font-size: 48px; line-height: 1.25; max-width: 30em; }
 
 /* Rooms */
 .tv-rooms { padding: 100px 120px 0; background: var(--paper); }
@@ -1139,15 +1141,15 @@ ${Array.from({ length: 8 }, (_, i) => `.is-on [data-in]:nth-child(${i + 1}) { tr
 /* Room detail */
 .tv-room { display: grid; grid-template-columns: 860px 1fr; }
 .tv-room__media { position: relative; }
-.tv-room__text { display: flex; flex-direction: column; justify-content: center; padding: 0 120px 0 100px; background: var(--paper); }
+.tv-room__text { display: flex; flex-direction: column; justify-content: center; padding: 64px 120px 24px 100px; background: var(--paper); }
 .tv-room .tv-title { font-size: 84px; }
 .tv-room .tv-eyebrow + .tv-title { margin-top: 20px; }
-.tv-room__summary { margin-top: 20px; font-size: 30px; line-height: 1.4; max-width: 28em; }
-.tv-room__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; }
+.tv-room__summary { margin-top: 16px; font-size: 29px; line-height: 1.4; max-width: 28em; }
+.tv-room__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 26px; }
 .tv-room__cols h3 { padding-bottom: 12px; border-bottom: 2px solid var(--gold); font-size: 20px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-text); }
-.tv-room__cols li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 25px; }
-.tv-rates { width: 100%; margin-top: 32px; border-collapse: collapse; border-top: 1px solid var(--ink); }
-.tv-rates th, .tv-rates td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.tv-room__cols li { padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 25px; }
+.tv-rates { width: 100%; margin-top: 26px; border-collapse: collapse; border-top: 1px solid var(--ink); }
+.tv-rates th, .tv-rates td { padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
 .tv-rates th { text-align: left; font-size: 28px; font-weight: 500; }
 .tv-rates th span { margin-left: 16px; font-size: 22px; font-weight: 400; color: var(--muted); }
 .tv-rates td { text-align: right; font-family: var(--serif); font-size: 46px; color: var(--gold-text); white-space: nowrap; }
@@ -1163,21 +1165,11 @@ ${Array.from({ length: 8 }, (_, i) => `.is-on [data-in]:nth-child(${i + 1}) { tr
 .tv-cta span { margin-top: 4px; font-family: var(--serif); font-size: 50px; color: var(--ink); }
 
 /* Footer bar, on every slide */
-.tv-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 28px; height: 112px; padding: 0 120px; background: var(--deep); color: var(--on-dark); }
+.tv-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 28px; height: 128px; padding: 0 120px 22px; background: var(--deep); color: var(--on-dark); }
 .tv-bar img { width: 68px; height: 68px; border-radius: 50%; }
-.tv-bar__name { font-family: var(--serif); font-size: 27px; white-space: nowrap; }
-.tv-bar__contact { margin-left: auto; font-size: 22px; white-space: nowrap; color: var(--on-dark-muted); }
+.tv-bar__name { font-family: var(--serif); font-size: 30px; white-space: nowrap; }
+.tv-bar__contact { margin-left: auto; font-size: 26px; white-space: nowrap; color: var(--on-dark-muted); }
 .tv-bar__contact b { font-weight: 600; color: var(--on-dark); }
-.tv-dots { display: flex; gap: 8px; margin-left: 40px; }
-.tv-dots span { position: relative; width: 30px; height: 4px; overflow: hidden; background: var(--on-dark-line); }
-.tv-dots span::after { content: ""; position: absolute; inset: 0; background: var(--gold); transform: scaleX(0); transform-origin: left; }
-.tv-dots span.is-done::after { transform: scaleX(1); }
-.tv-dots span.is-on::after { animation: tv-fill var(--dur, ${TV_SECONDS}s) linear forwards; }
-@keyframes tv-fill { to { transform: scaleX(1); } }
-
-@media (prefers-reduced-motion: reduce) {
-  [data-in], .tv-photo img { transition: none !important; transform: none !important; }
-}
 </style>
 </head>
 <body>
@@ -1188,48 +1180,159 @@ ${Array.from({ length: 8 }, (_, i) => `.is-on [data-in]:nth-child(${i + 1}) { tr
     <img src="/images/logo.png" alt="" width="68" height="68">
     <span class="tv-bar__name">${esc(site.name)}</span>
     <span class="tv-bar__contact"><b>${esc(domain)}</b> &middot; ${esc(site.email)} &middot; ${t(site.address.street)}, ${t(site.address.city)}</span>
-    <span class="tv-dots" aria-hidden="true">${slides.map((_, i) => `<span${i === 0 ? ' class="is-on"' : ""}></span>`).join("")}</span>
   </footer>
 </main>
-<script>
-(() => {
-  const SECONDS = ${TV_SECONDS};
-  const stage = document.getElementById("stage");
-  const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
-  fit();
-  addEventListener("resize", fit);
+</body>
+</html>`;
+};
 
-  const slides = [...document.querySelectorAll(".tv-slide")];
-  const dots = [...document.querySelectorAll(".tv-dots span")];
-  const started = Date.now();
-  let i = 0, timer;
-  const show = (n) => {
-    i = (n + slides.length) % slides.length;
-    // Back at the first slide after an hour: reload to pick up site changes.
-    if (i === 0 && Date.now() - started > 3600e3) return location.reload();
-    slides.forEach((s, k) => s.classList.toggle("is-on", k === i));
-    dots.forEach((d, k) => { d.className = k < i ? "is-done" : ""; });
-    void dots[i].offsetWidth; // restart the progress animation
-    dots[i].className = "is-on";
-    clearTimeout(timer);
-    timer = setTimeout(() => show(i + 1), SECONDS * 1000);
-  };
-  show(0);
-  // Remote or keyboard: arrows to step through, Enter to reload.
-  addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") show(i + 1);
-    if (e.key === "ArrowLeft") show(i - 1);
-    if (e.key === "Enter") location.reload();
-  });
-  // Keep the screen awake where the browser allows it.
-  const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
-  wake();
-  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
+// The page the TV opens. `slides` comes from src/tv-slides.json. Every image is
+// a finished slide, so the page only has to fit, preload and cross-fade them.
+// The script is plain ES5 (var, function, XMLHttpRequest) on purpose.
+const tvPlayer = (site, slides, page) => {
+  const first = slides.slides[0];
+  const data = JSON.stringify({ ...slides, page, seconds: TV_SECONDS }).replace(/</g, String.fromCharCode(92) + "u003c");
+  return `<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>${esc(site.name)} | TV</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1b2024; cursor: none; }
+#screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #1b2024; }
+#screen img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; -webkit-transition: opacity 1s linear; transition: opacity 1s linear; }
+#screen img.on { opacity: 1; }
+.off { position: absolute; left: -9999px; top: 0; }
+</style>
+</head>
+<body>
+<h1 class="off">${esc(site.name)}</h1>
+<div id="screen"><img id="a" class="on" width="1920" height="1080" src="${esc(first ? first.hd : "")}" alt="${esc(first ? first.alt : "")}"><img id="b" width="1920" height="1080" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""></div>
+<script>
+var TV = ${data};
+(function () {
+  var SECONDS = TV.seconds || 12;
+  var box = document.getElementById("screen");
+  var layers = [document.getElementById("a"), document.getElementById("b")];
+  var front = 0, index = 0, upcoming = -1, entries = [], version = TV.version, started = new Date().getTime();
+
+  // Largest 16:9 box that fits, centred. Letterboxes instead of cropping or stretching.
+  var wide = false;
+  function fit() {
+    var w = window.innerWidth || document.documentElement.clientWidth;
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    var bw = w, bh = Math.round(w * 9 / 16);
+    if (bh > h) { bh = h; bw = Math.round(h * 16 / 9); }
+    box.style.width = bw + "px";
+    box.style.height = bh + "px";
+    box.style.left = Math.floor((w - bw) / 2) + "px";
+    box.style.top = Math.floor((h - bh) / 2) + "px";
+    wide = bw * (window.devicePixelRatio || 1) > 2000;
+  }
+  fit();
+  window.onresize = fit;
+
+  // Load every image before it can be shown. 4K files fall back to 1080p.
+  function prepare(list, done) {
+    var out = [], left = list.length, i;
+    function settle() { left -= 1; if (left === 0 && done) done(out); }
+    function load(s, entry) {
+      var img = new Image();
+      img.onload = function () { entry.ready = true; settle(); };
+      img.onerror = function () {
+        if (img.src.indexOf(s.uhd) > -1 && s.hd) { entry.src = s.hd; img.src = s.hd; } else { settle(); }
+      };
+      entry.img = img;
+      img.src = entry.src;
+    }
+    for (i = 0; i < list.length; i += 1) {
+      var entry = { src: wide && list[i].uhd ? list[i].uhd : list[i].hd, alt: list[i].alt, ready: false };
+      out.push(entry);
+      load(list[i], entry);
+    }
+    if (!list.length && done) done(out);
+    return out;
+  }
+
+  function nextReady() {
+    for (var k = 1; k <= entries.length; k += 1) {
+      var n = (index + k) % entries.length;
+      if (entries[n].ready) return n;
+    }
+    return -1;
+  }
+
+  // Put the next slide in the hidden layer early, so it is decoded before it fades in.
+  function primeBack() {
+    upcoming = nextReady();
+    if (upcoming < 0 || upcoming === index) return;
+    var back = layers[1 - front];
+    if (back.getAttribute("src") !== entries[upcoming].src) back.src = entries[upcoming].src;
+    back.alt = entries[upcoming].alt;
+  }
+
+  function tick() {
+    if (upcoming < 0 || upcoming === index) primeBack();
+    if (upcoming > -1 && upcoming !== index) {
+      layers[1 - front].className = "on";
+      layers[front].className = "";
+      front = 1 - front;
+      index = upcoming;
+    }
+    upcoming = -1;
+    setTimeout(primeBack, 1500);
+    setTimeout(tick, SECONDS * 1000);
+  }
+
+  entries = prepare(TV.slides, null);
+  setTimeout(primeBack, 1500);
+  setTimeout(tick, SECONDS * 1000);
+
+  // Every 15 minutes, look for new slides. New images are loaded in the
+  // background and swapped in; the screen never goes blank. If the page itself
+  // changed, or it has run for 12 hours, reload, but only once the server has
+  // answered, so a network outage never leaves an error page on the TV.
+  function refresh() {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || x.status !== 200) return;
+      var m;
+      try { m = JSON.parse(x.responseText); } catch (e) { return; }
+      if (!m || !m.slides || !m.slides.length) return;
+      if (m.page !== TV.page || new Date().getTime() - started > 12 * 3600 * 1000) { window.location.reload(); return; }
+      if (m.version === version) return;
+      version = m.version;
+      prepare(m.slides, function (list) {
+        var ok = false;
+        for (var i = 0; i < list.length; i += 1) if (list[i].ready) ok = true;
+        if (!ok) return;
+        entries = list;
+        index = -1;
+        upcoming = -1;
+        primeBack();
+      });
+    };
+    x.open("GET", "/tv/manifest.json?t=" + new Date().getTime(), true);
+    x.send();
+  }
+  setInterval(refresh, 15 * 60 * 1000);
+
+  // Keep the screen awake where the browser supports it.
+  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(null, function () {}); } catch (e) {}
 })();
 </script>
 </body>
 </html>`;
 };
+
+// Slide artwork, for scripts/render-tv.mjs.
+export function renderTvSource(content, photos = {}) {
+  PHOTOS = photos;
+  return tvSource(content, createTranslator("en", {}));
+}
 
 // Simple pages ------------------------------------------------------------
 
@@ -1245,7 +1348,7 @@ const messageBody = (title, text, links) => `
 
 // Site --------------------------------------------------------------------
 
-export function renderSite(content, photos = {}, dictionaries = {}) {
+export function renderSite(content, photos = {}, dictionaries = {}, tvSlides = null) {
   PHOTOS = photos;
   const ctx = content;
   const pages = [];
@@ -1342,8 +1445,13 @@ export function renderSite(content, photos = {}, dictionaries = {}) {
     }),
   });
 
-  // In-venue TV display: English only, not indexed.
-  pages.push({ path: "/tv/", locale: "en", indexable: false, html: tvPage(ctx, translators.en) });
+  // In-venue TV display: English only, not indexed, not in the sitemap. The
+  // manifest lets an open player pick up new slides, or a new version of itself.
+  if (tvSlides?.slides?.length) {
+    const page = createHash("sha256").update(tvPlayer.toString()).digest("hex").slice(0, 12);
+    pages.push({ path: "/tv/", locale: "en", indexable: false, html: tvPlayer(ctx.site, tvSlides, page) });
+    pages.push({ path: "/tv/manifest.json", indexable: false, html: JSON.stringify({ ...tvSlides, page, seconds: TV_SECONDS }) });
+  }
 
   return { pages, missing: Object.fromEntries(LOCALES.map((l) => [l, [...translators[l].missing]])) };
 }

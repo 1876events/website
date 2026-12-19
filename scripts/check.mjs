@@ -4,6 +4,7 @@
 // internal links and #anchors, image alt text and dimensions, and a sitemap
 // that lists every indexable page. Also exercises the inquiry handler.
 
+import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -119,6 +120,22 @@ const sitemap = await readFile(join(dist, "sitemap.xml"), "utf8");
 const inMap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(site.domain, ""));
 for (const u of indexable) if (!inMap.includes(u)) fail("sitemap.xml", `missing ${u}`);
 for (const u of inMap) if (!indexable.includes(u)) fail("sitemap.xml", `lists non-indexable ${u}`);
+// TV display: hidden from search, every slide image present, and the images
+// rendered from the copy and photos the site has now (otherwise: npm run tv).
+const tvSlides = JSON.parse(await readFile(new URL("../src/tv-slides.json", import.meta.url), "utf8").catch(() => "null"));
+if (!tvSlides) fail("/tv/", "src/tv-slides.json is missing: run npm run tv");
+else {
+  if (!/<meta name="robots" content="noindex/.test(pages["/tv/"] || "")) fail("/tv/", "missing or indexable");
+  if (inMap.includes("/tv/")) fail("sitemap.xml", "lists /tv/");
+  for (const s of tvSlides.slides) for (const f of [s.hd, s.uhd]) if (!fileSet.has(f)) fail("/tv/", `missing slide image ${f}`);
+  const content = await import("../src/content.mjs");
+  const { landingPages } = await import("../src/pages.mjs");
+  const { renderTvSource } = await import("../src/template.mjs");
+  const photos = JSON.parse(await readFile(new URL("../src/photos.json", import.meta.url), "utf8").catch(() => "{}"));
+  const source = createHash("sha256").update(renderTvSource({ ...content, landingPages }, photos)).digest("hex").slice(0, 16);
+  if (source !== tvSlides.source) fail("/tv/", "slide images are out of date with the site copy: run npm run tv and commit the result");
+}
+
 const robots = await readFile(join(dist, "robots.txt"), "utf8");
 if (/Disallow:\s*\/\s*$/m.test(robots)) fail("robots.txt", "blocks the whole site");
 
