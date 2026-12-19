@@ -21,12 +21,14 @@ const { domain } = content.site;
 
 // Photo sizes written by scripts/optimize_images.py.
 const photos = JSON.parse(await readFile(join(root, "src", "photos.json"), "utf8").catch(() => "{}"));
+// TV slide images written by scripts/render-tv.mjs (npm run tv).
+const tvSlides = JSON.parse(await readFile(join(root, "src", "tv-slides.json"), "utf8").catch(() => "null"));
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await cp(join(root, "public"), dist, { recursive: true });
 
-const { pages, missing } = renderSite({ ...content, landingPages }, photos, { fr });
+const { pages, missing } = renderSite({ ...content, landingPages }, photos, { fr }, tvSlides);
 for (const [locale, keys] of Object.entries(missing))
   if (keys.length) console.warn(`${keys.length} string(s) without a ${locale} translation (shown in English):\n  ${keys.join("\n  ")}`);
 if (process.argv.includes("--missing-json")) await writeFile(join(root, "missing.json"), JSON.stringify(missing, null, 2));
@@ -49,7 +51,7 @@ await writeFile(join(dist, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /a
 console.log(`Built dist/ (${pages.length} pages)`);
 
 if (process.argv.includes("--serve")) {
-  const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".xml": "application/xml", ".txt": "text/plain", ".woff2": "font/woff2" };
+  const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".xml": "application/xml", ".json": "application/json", ".txt": "text/plain", ".woff2": "font/woff2" };
   const exists = (p) => stat(p).then((s) => s.isFile(), () => false);
   const env = { ...process.env, INQUIRY_DRY_RUN: process.env.RESEND_API_KEY || process.env.SHEETS_WEBHOOK_URL ? process.env.INQUIRY_DRY_RUN : "1" };
 
