@@ -2,26 +2,26 @@ import { draw } from "./drawing.js";
 import { hit } from "./model.js";
 import { grid } from "./venue.js";
 
+// The rulers extend 2.17 font heights beyond the top and left walls.
+// Fit both axes with one scale so furniture keeps its physical proportions.
+export function fitRoom(room, width, height, zoom = 1) {
+  const font = width < 540 ? 11 : 13;
+  const ruler = Math.ceil(2.2 * font);
+  const padding = Math.max(8, Math.min(16, Math.min(width, height) * 0.025));
+  const available = (size) => Math.max(1, size - ruler - 2 * padding);
+  const k = Math.min(available(width) / room.w, available(height) / room.h) * zoom;
+  return { k, x: (width + ruler - room.w * k) / 2, y: (height + ruler - room.h * k) / 2, font };
+}
+
 // Screen-space camera only. Model coordinates always remain in millimetres.
 export function viewport(canvas, editor, tr) {
   const c = canvas.getContext("2d"),
     pointers = new Map();
   let zoom = 1,
-    dx = 0,
-    dy = 0,
     camera,
     drag,
     pinch,
     scheduled;
-  const origin = () => ({ x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 });
-  function transform() {
-    const { w, h } = editor.room,
-      centre = origin();
-    const font = canvas.clientWidth < 540 ? 11 : 13;
-    const margin = font * 4.8;
-    const k = Math.max(0.001, Math.min((canvas.clientWidth - margin) / w, (canvas.clientHeight - 126) / h)) * zoom;
-    return { k, x: centre.x + font * 0.65 + dx - (w * k) / 2, y: centre.y - 6 + dy - (h * k) / 2, font };
-  }
   function repaint() {
     if (scheduled) return;
     scheduled = requestAnimationFrame(() => {
@@ -36,7 +36,7 @@ export function viewport(canvas, editor, tr) {
       }
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, w, h);
-      camera = transform();
+      camera = fitRoom(editor.room, w, h, zoom);
       draw(
         c,
         editor.room,
@@ -47,36 +47,36 @@ export function viewport(canvas, editor, tr) {
       document.getElementById("pl-percent").textContent = Math.round(zoom * 100) + "%";
     });
   }
-  const observer = new ResizeObserver(repaint);
+  const observer = new ResizeObserver(fit);
   observer.observe(canvas);
   function fit() {
     zoom = 1;
-    dx = dy = 0;
     repaint();
   }
-  function magnify(factor, at = origin(), target = at) {
-    const before = transform();
+  function magnify(factor) {
     zoom = Math.max(0.35, Math.min(8, zoom * factor));
-    const after = transform();
-    dx += target.x - after.x - ((at.x - before.x) * after.k) / before.k;
-    dy += target.y - after.y - ((at.y - before.y) * after.k) / before.k;
     repaint();
   }
   function point(e) {
     const b = canvas.getBoundingClientRect();
     return { x: e.clientX - b.left, y: e.clientY - b.top };
   }
-  function pair() {
+  function pinchDistance() {
     const [a, b] = pointers.values();
-    return {
-      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
-      center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-    };
+    return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+  }
+  function objectAt(p, touch = false) {
+    const { k, x, y } = camera;
+    const world = { x: (p.x - x) / k, y: (p.y - y) / k };
+    const items = editor.state.items;
+    const index = items.findLastIndex((o) => hit(o, world));
+    return index < 0 && touch ? items.findLastIndex((o) => hit(o, world, 8 / k)) : index;
   }
   function finish() {
-    if (drag?.moved && drag.object) editor.commit(drag.before);
-    else if (drag?.object) editor.reveal();
+    if (drag?.moved) editor.commit(drag.before);
+    else if (drag) editor.reveal();
     drag = null;
+    canvas.style.cursor = "";
   }
   canvas.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !camera) return;
@@ -85,26 +85,27 @@ export function viewport(canvas, editor, tr) {
     pointers.set(e.pointerId, p);
     if (pointers.size > 1) {
       finish();
-      pinch = pair();
+      pinch = pinchDistance();
       return;
     }
-    const { k, x, y } = camera;
-    const world = { x: (p.x - x) / k, y: (p.y - y) / k };
-    const items = editor.state.items;
-    let i = items.findLastIndex((o) => hit(o, world));
-    if (i < 0 && e.pointerType === "touch") i = items.findLastIndex((o) => hit(o, world, 8 / k));
-    const object = items[i];
-    drag = { start: p, object, x: object?.x ?? dx, y: object?.y ?? dy, before: object ? editor.snapshot() : null };
+    const i = objectAt(p, e.pointerType === "touch");
     editor.select(i);
-    canvas.style.cursor = object ? "grabbing" : "move";
+    const object = editor.state.items[i];
+    if (!object) return;
+    drag = { start: p, object, x: object.x, y: object.y, before: editor.snapshot() };
+    canvas.style.cursor = "grabbing";
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!pointers.has(e.pointerId)) return;
+    if (!pointers.has(e.pointerId)) {
+      if (camera && !pointers.size && e.pointerType === "mouse")
+        canvas.style.cursor = objectAt(point(e)) < 0 ? "" : "grab";
+      return;
+    }
     const p = point(e);
     pointers.set(e.pointerId, p);
     if (pointers.size > 1) {
-      const current = pair();
-      magnify(current.distance / pinch.distance, pinch.center, current.center);
+      const current = pinchDistance();
+      magnify(current / pinch);
       pinch = current;
       return;
     }
@@ -113,31 +114,23 @@ export function viewport(canvas, editor, tr) {
       y = p.y - drag.start.y;
     if (!drag.moved && Math.hypot(x, y) < 3) return;
     drag.moved = true;
-    if (drag.object) {
-      const snap = (v) => (editor.options.snap ? Math.round(v / grid.snap) * grid.snap : Math.round(v));
-      drag.object.x = snap(drag.x + x / camera.k);
-      drag.object.y = snap(drag.y + y / camera.k);
-      editor.preview();
-    } else {
-      dx = drag.x + x;
-      dy = drag.y + y;
-    }
+    const snap = (v) => (editor.options.snap ? Math.round(v / grid.snap) * grid.snap : Math.round(v));
+    drag.object.x = snap(drag.x + x / camera.k);
+    drag.object.y = snap(drag.y + y / camera.k);
+    editor.preview();
     repaint();
   });
   function end(e) {
     if (!pointers.delete(e.pointerId)) return;
-    if (pointers.size >= 2) pinch = pair();
-    else {
-      finish();
-      canvas.style.cursor = "";
-    }
+    if (pointers.size >= 2) pinch = pinchDistance();
+    else finish();
   }
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(type, end);
   canvas.addEventListener(
     "wheel",
     (e) => {
       e.preventDefault();
-      magnify(Math.exp(-e.deltaY * 0.0015), point(e));
+      magnify(Math.exp(-e.deltaY * 0.0015));
     },
     { passive: false },
   );

@@ -46,7 +46,7 @@ export async function renderPNG(state, numbers, tr) {
   c.textAlign = "right";
   write(totals.guests + " " + tr(["guest seats", "places invités"]), 2900, 139, 68, 690, "#fffdf7");
   c.textAlign = "left";
-  // Include overhanging items, even when the editor is zoomed in or panned.
+  // Include overhanging items, even when the editor is zoomed in.
   const b = bounds([{ x: 0, y: 0 }, { x: room.w, y: room.h }, ...items.flatMap((o) => parts(o).flatMap(polygon))]);
   const k = Math.min(2640 / (b.right - b.left), 1350 / (b.bottom - b.top));
   draw(

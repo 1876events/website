@@ -15,8 +15,26 @@ import {
 } from "../public/planner/model.js";
 import { layout, templates } from "../public/planner/templates.js";
 import { temporaryNotes } from "../public/planner/export.js";
+import { fitRoom } from "../public/planner/viewport.js";
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, actual + " ≠ " + expected);
+test("automatic fit keeps both rulers and walls visible and zoom centred", () => {
+  for (const key in rooms) {
+    const room = roomFor(key);
+    for (const [width, height] of [[286, 212], [356, 480], [786, 294], [714, 419], [920, 780]]) {
+      const { x, y, k, font } = fitRoom(room, width, height);
+      assert.ok(x >= 2.17 * font && y >= 2.17 * font);
+      const right = width - x - room.w * k;
+      const bottom = height - y - room.h * k;
+      assert.ok(right >= 7 && bottom >= 7);
+      assert.ok(Math.min(right, bottom) <= 17, "one dimension should fill the available space");
+      const zoom = fitRoom(room, width, height, 2);
+      close(zoom.k, k * 2);
+      close(zoom.x + (room.w * zoom.k) / 2, x + (room.w * k) / 2);
+      close(zoom.y + (room.h * zoom.k) / 2, y + (room.h * k) / 2);
+    }
+  }
+});
 test("table sizes stay in mm and rotation includes the attached chairs", () => {
   close(library.round.w, 1524);
   close(library.large.w, 2438.4);

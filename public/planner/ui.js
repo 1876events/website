@@ -73,12 +73,11 @@ export function setup() {
         <div class="pl-toolbar">
           <div>${button("undo", t("Undo", "Annuler"))}${button("redo", t("Redo", "Rétablir"))}
           ${button("reset", t("Reset", "Vider"), true)}</div>
+          <div class="pl-zoom">${button("minus", t("Zoom out", "Réduire"))}<span id="pl-percent"></span>${button("plus", t("Zoom in", "Agrandir"))}${button("fit", t("Fit room", "Ajuster à la salle"))}</div>
           <div>${button("grid", t("Grid", "Grille"), true)}${button("snap", t("Snap", "Aimant"), true)}</div>
         </div>
         <div class="pl-board">
           <canvas tabindex="0" id="pl-canvas" aria-label="${t("Floor plan. Select an object from the list and use arrow keys to move it.", "Plan. Choisissez un objet dans la liste et déplacez-le avec les flèches.")}"></canvas>
-          <div class="pl-zoom">${button("minus", t("Zoom out", "Réduire"))}<span id="pl-percent"></span>${button("plus", t("Zoom in", "Agrandir"))}${button("fit", t("Fit room", "Centrer"))}</div>
-          <div id="pl-warnings" aria-live="polite"></div>
         </div>
         <div class="pl-caption">
           <button data-action="measurements">${icon("info")}<span id="pl-dim"></span></button>
@@ -100,8 +99,9 @@ export function setup() {
         </div>
       </aside>
     </div>
+    <div id="pl-warnings" aria-live="polite"></div>
     <div class="pl-meta">
-      <p>${t("Drag to arrange. Drag empty space to pan. Scroll or pinch to zoom.", "Faites glisser un objet ou le fond du plan. Zoomez avec la molette ou deux doigts.")}</p>
+      <p>${t("Drag objects to arrange them. Scroll or pinch to zoom.", "Faites glisser les objets pour les déplacer. Zoomez avec la molette ou deux doigts.")}</p>
       <p>${t("Attach your downloaded PNG to an email to", "Joignez le fichier PNG téléchargé à un courriel à")} <a class="text-link" href="mailto:${contact}?subject=1876%20%E2%80%93%20${fr ? "Plan%20de%20salle" : "Event%20layout"}">${contact}</a></p>
     </div>
     <p id="pl-status" role="status"></p>
