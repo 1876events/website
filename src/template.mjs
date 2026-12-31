@@ -415,6 +415,7 @@ ${site.analytics.googleSiteVerification ? `<meta name="google-site-verification"
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="stylesheet" href="/styles.css">
+${page.planner ? '<link rel="stylesheet" href="/planner/planner.css">' : ""}
 <script>document.documentElement.classList.replace("no-js","js")</script>
 ${analyticsHead(site)}
 ${site.form.turnstileSiteKey && !page.noForm ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
@@ -463,6 +464,7 @@ ${page.body}
     <nav class="footer__col" aria-label="${t.attr("Venue")}">
       <p class="footer__head">${t("Venue")}</p>
       <ul>
+        <li><a href="${t.path("/event-planner/")}">${t("Layout Planner")}</a></li>
         <li><a href="${t.path(RATES_PATH)}">${t("Rates & booking")}</a></li>
         <li><a href="${t.path("/#location")}">${t("Location")}</a></li>
         <li><a href="${t.path("/#faq")}">${t("FAQ")}</a></li>
@@ -1390,6 +1392,34 @@ export function renderSite(content, photos = {}, dictionaries = {}, tvSlides = n
       body: (t) => landingBody(ctx, t, lp),
     });
   }
+  defs.push({
+    key: "/event-planner/",
+    planner: true,
+    noForm: true,
+    title: (t) => t.plain("Event Layout Planner | 1876 Banquets & Conference Centre"),
+    description: (t) => t.plain("Arrange tables, seating and equipment for your event in Fitzroy or Carlton, then download a proposed floor plan to share with our Ottawa venue team."),
+    crumbs: [home, { name: "Layout Planner", path: "/event-planner/" }],
+    body: (t) => `
+      <section class="planner" aria-labelledby="planner-title">
+        <div class="pl-heading">
+          <h1 class="h2" id="planner-title">${t("Design Your Event Layout")}</h1>
+          <button id="pl-download" class="btn" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            ${t("Download Layout")}
+          </button>
+        </div>
+        <div id="planner-root"><noscript>${t("Enable JavaScript to design your layout.")}</noscript></div>
+      </section>
+      <script type="module">
+        const observer = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) {
+            observer.disconnect();
+            import("/planner/editor.js");
+          }
+        });
+        observer.observe(document.getElementById("planner-root"));
+      </script>`,
+  });
   defs.push({
     key: RATES_PATH,
     title: (t) => t.plain("Room Rates & Booking Terms | 1876"),

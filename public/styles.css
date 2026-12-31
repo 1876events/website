@@ -209,6 +209,17 @@ a { color: inherit; }
 
 .menu-toggle { display: none; }
 
+@media (min-width: 901px) and (max-width: 1180px) {
+  .nav, .header__inner, .nav__list { gap: 1rem; }
+  .nav__list a { font-size: 0.875rem; }
+  .nav .btn { padding-inline: 0.75rem; }
+}
+@media (min-width: 901px) and (max-width: 1000px) {
+  .header__inner { padding-inline: 1rem; }
+  .nav, .header__inner, .nav__list { gap: 0.75rem; }
+  .nav .btn { font-size: 0.84rem; }
+}
+
 @media (max-width: 900px) {
   .js .menu-toggle {
     display: inline-flex;

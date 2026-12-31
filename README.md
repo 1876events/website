@@ -19,6 +19,7 @@ Requires Node 18 or newer.
 | French translations and URLs / the `t()` translator | `src/i18n/fr.mjs` / `src/translator.mjs` |
 | Page markup and components | `src/template.mjs` |
 | Room setup diagrams | `src/plan.mjs` |
+| Interactive layout planner measurements, inventory, operating rules and preview flags | [`public/planner/venue.js`](public/planner/venue.js) |
 | Styles / behaviour (menu, form, tracking) | `public/styles.css` / `public/main.js` |
 | Inquiry form handler | `api/inquiry.js`, `api/_inquiry.js` |
 | Photo processing | `scripts/optimize_images.py` |
@@ -28,6 +29,7 @@ Requires Node 18 or newer.
 The build writes one page per entry, adds every indexable page to `sitemap.xml`, and links them from the footer.
 
 - `/` homepage
+- `/event-planner/` interactive room planner, also available at `/fr/plan-de-salle/`
 - `/spaces/champlain/`, `/spaces/fitzroy/`, `/spaces/carlton-ballroom/` (one per room in `rooms`)
 - `/meeting-room-rental-ottawa/`, `/corporate-training-space-ottawa/`, `/conference-venue-ottawa/`, `/event-space-nepean/`, `/recurring-meeting-space-ottawa/` (one per entry in `pages.mjs`)
 - `/inquiry-received/` (shown after a form is sent without JavaScript; not indexed)
@@ -48,6 +50,26 @@ Every page is built in English and French (`/fr/…`), linked with `hreflang` an
 Edit the room in `src/content.mjs > rooms`. Size, description, setups, equipment and pricing appear on the homepage, the room page and the structured data. The setup diagram redraws from `sqft` and `shape`.
 
 Guest capacities are left out until management confirms them. To publish them, fill in `capacities`, e.g. `[{ setup: "Theatre", guests: 60 }]`, and a capacity table appears on the room page.
+
+## Layout planner
+
+The planner runs entirely in the browser. Only its page loads the canvas editor. Its interactive labels use English and French pairs, selected by the page language. A single local draft follows the visitor between languages. Use the table label field for table numbers or names, never guest details. The download button renders a PNG locally. Visitors attach that file manually to an email to events@owomanagement.ca.
+
+### Venue information still needed
+
+Update [`public/planner/venue.js`](public/planner/venue.js) in millimetres. The supplied 60-inch round and 30 × 48-inch and 30 × 96-inch tables use their actual dimensions. The service table arrangements reuse these rectangular sizes. All entries marked `temporary` or created by `preview()` are development placeholders.
+
+| Obtain from the venue | Update |
+| --- | --- |
+| Dimensioned plans for Fitzroy and each Carlton section, including partition tracks, wall offsets, window locations, door openings and swings, exits, pillars and built-ins | `sections`. Coordinates start at the upper left of each section. Carlton sections currently share a depth. The renderer assumes rectangular sections, top-wall windows, rectangular obstacles and inward swings. Extend the geometry if the survey differs. |
+| Confirmation of B + C availability and any room-specific restrictions | `restrictions.conditionalRooms` and `restrictions.notes` |
+| Chair footprint and spacing, bar size, head and service table arrangements, dance floor modules and external stage options | `furniture` and `spacing`. Template spacing is illustrative. |
+| Equipment footprints, orientation, mounting or stand requirements, availability and rental conditions | `equipment` and `restrictions.notes` |
+| Active image width of each screen and effective throw ratio of its paired projector | `projection`. Both values are needed to calculate the lens distance. |
+| Available quantities per type, including chairs and linked equipment, and any stock shared across table uses | `restrictions.inventory`. Omit unknown values. Zero means unavailable. Confirm shared stock before assigning per-type limits. |
+| Approved aisle and exit requirements and any designated circulation routes | `restrictions.clearance` for uniform spacing between groups and fixed objects. Door warnings use the illustrated swing zones. Route-specific rules require further modelling. |
+
+Remove each temporary flag only after verifying its data. Increment `revision` when changing geometry to keep old drafts from loading against a new plan. Run `npm run check` to test all room/template combinations and the rest of the site. Before release, compare the PNG against the surveyed plan and review each template with venue staff. Seat totals are design counts only.
 
 ## Adding photos
 

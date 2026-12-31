@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node --env-file-if-exists=.env build.mjs --serve",
-    "check": "node build.mjs && node scripts/check.mjs",
+    "check": "node build.mjs && node scripts/check.mjs && node --test scripts/planner.test.mjs",
     "photos": "python scripts/optimize_images.py",
     "tv": "node scripts/render-tv.mjs"
   },

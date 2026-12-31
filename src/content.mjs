@@ -423,6 +423,7 @@ export const nav = [
   { href: "/meeting-room-rental-ottawa/", label: "Meetings" },
   { href: "/corporate-training-space-ottawa/", label: "Training" },
   { href: "/event-space-nepean/", label: "Events" },
+  { href: "/event-planner/", label: "Layout Planner" },
   { href: "/#location", label: "Location" },
   { href: "/#faq", label: "FAQ" },
 ];

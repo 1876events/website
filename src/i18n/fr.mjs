@@ -9,6 +9,7 @@
 export const fr = {
   // French URL for each English page.
   paths: {
+    "/event-planner/": "/fr/plan-de-salle/",
     "/": "/fr/",
     "/spaces/champlain/": "/fr/salles/champlain/",
     "/spaces/fitzroy/": "/fr/salles/fitzroy/",
@@ -23,6 +24,12 @@ export const fr = {
   },
 
   strings: {
+    "Layout Planner": "Plan de salle",
+    "Design Your Event Layout": "Créez votre plan de salle",
+    "Event Layout Planner | 1876 Banquets & Conference Centre": "Plan de salle | 1876 Centre de banquets et de conférences",
+    "Arrange tables, seating and equipment for your event in Fitzroy or Carlton, then download a proposed floor plan to share with our Ottawa venue team.": "Disposez les tables, les chaises et le matériel dans la salle Fitzroy ou Carlton et téléchargez votre plan pour le partager avec notre équipe à Ottawa.",
+    "Enable JavaScript to design your layout.": "Activez JavaScript pour créer votre plan.",
+    "Download Layout": "Télécharger le plan",
     // Site, header, footer --------------------------------------------------
     "Meeting & Event Space in Ottawa West | 1876": "Salles de réunion et d’événements à Ottawa Ouest | 1876",
     "Flexible meeting, training and event space in Ottawa West. Free parking, Wi-Fi, configurable rooms and recurring corporate bookings at 1876 Robertson Road.":
